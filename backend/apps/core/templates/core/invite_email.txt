@@ -1,0 +1,4 @@
+Uma conta de acesso ao mecha.run.codes foi criada para este e-mail.
+Defina sua senha pelo link abaixo. Ele vale uma única vez e expira em alguns dias.
+
+{{ protocol }}://{{ domain }}{% url 'reset-password' %}?uid={{ uid }}&token={{ token }}

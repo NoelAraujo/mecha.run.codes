@@ -1,0 +1,11 @@
+groups:
+  - name: runcodes-grading
+    rules:
+      - alert: RunCodesGradingRetriesExhausted
+        expr: runcodes_grading_exhausted_submissions > 0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Há submissões que esgotaram as tentativas de correção"
+          description: "Use o comando grading_queue para identificar as entregas e confirmar a causa antes de recolocá-las na fila."

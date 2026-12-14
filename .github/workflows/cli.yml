@@ -1,0 +1,14 @@
+name: CLI
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  read-only-cli:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+      - run: PYTHONPATH=cli python -m unittest discover -s cli/tests -q
+      - run: PYTHONPATH=cli python -m runcodes_cli.main --help

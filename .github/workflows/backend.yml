@@ -1,0 +1,54 @@
+name: CI
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv python install 3.14
+      - run: uv sync --locked
+      - run: uv run --locked ruff check .
+      - run: uv run --locked ruff format --check .
+      - run: uv run --locked pytest -q
+      - run: uv run --locked python manage.py check
+      - run: uv run --locked python manage.py spectacular --validate --fail-on-warn --file /tmp/runcodes-openapi.yaml
+      - run: diff -u openapi.yaml /tmp/runcodes-openapi.yaml
+  compiler-engine:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: compiler-engine
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv python install 3.14
+      - run: uv sync --locked
+      - run: uv run --locked ruff check src/rcc
+      - run: PYTHONPATH=src uv run --locked python -m unittest rcc.tests.test_postgres_provider rcc.tests.test_case_weights rcc.tests.test_container_hardening rcc.tests.test_prefetch rcc.tests.test_parallelism rcc.tests.test_workspace_quota rcc.tests.test_reference rcc.tests.test_output_files rcc.tests.test_poller_wakeup
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mockup-novo-site
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm ci
+      - run: npm run check
+      - run: npm run build
+      - run: npm run test:visibility
+      - run: npm run test:loader
+      - run: npm run test:diff
+      - run: npm run test:limits
+      - run: npm run test:zip
+      - run: npm run test:case-files
+      - run: npm run test:ctest-suite
+      - run: npm run test:test-groups

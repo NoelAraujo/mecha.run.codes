@@ -1,0 +1,130 @@
+services:
+  database:
+    build:
+      context: ./database
+      dockerfile: docker/Dockerfile.development
+    environment:
+      POSTGRES_PASSWORD: ${RUNCODES_POSTGRES_PASSWORD:?Defina RUNCODES_POSTGRES_PASSWORD}
+      RUNCODES_DB_PASSWORD: ${RUNCODES_DB_PASSWORD:?Defina RUNCODES_DB_PASSWORD}
+    volumes:
+      - database18:/var/lib/postgresql
+      - ./deploy/init-db-password.sh:/docker-entrypoint-initdb.d/02-init.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d runcodes"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+  storage-init:
+    image: python:3.14-slim@sha256:22eafb370920ad8b429e0aec3fff433e0669968519f5d60469d83729c138b28b
+    command: ["sh", "-c", "mkdir -p /storage/commits /storage/cases /storage/files /storage/teaching-exports /storage/reference-files /storage/teaching-imports && chown 10001 /storage/commits /storage/cases /storage/files /storage/teaching-exports /storage/reference-files /storage/teaching-imports"]
+    volumes:
+      - submission-storage:/storage
+  web: &django
+    build: ./backend
+    image: ${COMPOSE_PROJECT_NAME:-runcodes}-web
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/api/v1/health', timeout=2)"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    environment:
+      RUNCODES_DB_PASSWORD: ${RUNCODES_DB_PASSWORD:?Defina RUNCODES_DB_PASSWORD}
+      RUNCODES_GRADING_METRICS: "1"
+      RUNCODES_ZIP_INSPECTIONS_PER_MINUTE: ${RUNCODES_ZIP_INSPECTIONS_PER_MINUTE:-12}
+      RUNCODES_PUBLIC_HOST: ${RUNCODES_PUBLIC_HOST:-127.0.0.1:18090}
+      RUNCODES_PUBLIC_HTTPS: ${RUNCODES_PUBLIC_HTTPS:-0}
+      RUNCODES_ALLOWED_HOSTS: ${RUNCODES_ALLOWED_HOSTS:-localhost,127.0.0.1,app}
+      RUNCODES_LEGACY_TIME_ZONE: ${RUNCODES_LEGACY_TIME_ZONE:-America/Sao_Paulo}
+      RUNCODES_SECRET_KEY: ${RUNCODES_SECRET_KEY:-local-development-only}
+      RUNCODES_GOOGLE_CLIENT_ID: ${RUNCODES_GOOGLE_CLIENT_ID:-}
+      RUNCODES_GOOGLE_CLIENT_SECRET: ${RUNCODES_GOOGLE_CLIENT_SECRET:-}
+      RUNCODES_GOOGLE_HOSTED_DOMAIN: ${RUNCODES_GOOGLE_HOSTED_DOMAIN:-}
+      RUNCODES_GOOGLE_REDIRECT_URI: ${RUNCODES_GOOGLE_REDIRECT_URI:-}
+    volumes:
+      - submission-storage:/storage
+    depends_on:
+      storage-init:
+        condition: service_completed_successfully
+      database:
+        condition: service_healthy
+  teaching-jobs:
+    <<: *django
+    profiles: ["teaching"]
+    command: ["/app/.venv/bin/python", "manage.py", "run_teaching_jobs"]
+    healthcheck:
+      disable: true
+    restart: unless-stopped
+  worker:
+    profiles: ["grading"]
+    build:
+      context: ./compiler-engine
+      dockerfile: Dockerfile-base
+    environment:
+      RUNCODES_DB_PASSWORD: ${RUNCODES_DB_PASSWORD:?Defina RUNCODES_DB_PASSWORD}
+      RUNCODES_STORAGE_PROVIDER: local
+      RUNCODES_STORAGE_ROOT: /storage
+      RUNCODES_COMPILER_CONCURRENCY: "1"
+      RUNCODES_LEGACY_TIME_ZONE: ${RUNCODES_LEGACY_TIME_ZONE:-America/Sao_Paulo}
+      RUNCODES_GRADING_LEASE_SECONDS: ${RUNCODES_GRADING_LEASE_SECONDS:-900}
+      RUNCODES_COMPILER_EXEC_DIR: /work
+      RUNCODES_COMPILER_EXEC_DIR_REMOTE: ${RUNCODES_GRADING_WORK:-/tmp/runcodes-python-work}
+      RUNCODES_PYTHON_IMAGE: ghcr.io/runcodes-icmc/compiler-images-python@sha256:c0b8739f352f761fb0f4f53aa57e57295a199913e9dfb893fdd3d6061f9ef485
+    volumes:
+      - submission-storage:/storage
+      - type: bind
+        source: ${RUNCODES_DOCKER_SOCKET:-/run/runcodes-grading/docker.sock}
+        target: /var/run/docker.sock
+        bind:
+          create_host_path: false
+      - ${RUNCODES_GRADING_WORK:-/tmp/runcodes-python-work}:/work
+    depends_on:
+      database:
+        condition: service_healthy
+      storage-init:
+        condition: service_completed_successfully
+  reference-worker:
+    profiles: ["grading"]
+    build:
+      context: ./compiler-engine
+      dockerfile: Dockerfile-base
+    command: ["python", "-m", "rcc.reference"]
+    environment:
+      RUNCODES_DB_PASSWORD: ${RUNCODES_DB_PASSWORD:?Defina RUNCODES_DB_PASSWORD}
+      RUNCODES_STORAGE_PROVIDER: local
+      RUNCODES_STORAGE_ROOT: /storage
+      RUNCODES_LEGACY_TIME_ZONE: ${RUNCODES_LEGACY_TIME_ZONE:-America/Sao_Paulo}
+      RUNCODES_REFERENCE_LEASE_SECONDS: ${RUNCODES_REFERENCE_LEASE_SECONDS:-900}
+      RUNCODES_COMPILER_EXEC_DIR: /work
+      RUNCODES_COMPILER_EXEC_DIR_REMOTE: ${RUNCODES_GRADING_WORK:-/tmp/runcodes-python-work}
+      RUNCODES_PYTHON_IMAGE: ghcr.io/runcodes-icmc/compiler-images-python@sha256:c0b8739f352f761fb0f4f53aa57e57295a199913e9dfb893fdd3d6061f9ef485
+    volumes:
+      - submission-storage:/storage
+      - type: bind
+        source: ${RUNCODES_DOCKER_SOCKET:-/run/runcodes-grading/docker.sock}
+        target: /var/run/docker.sock
+        bind:
+          create_host_path: false
+      - ${RUNCODES_GRADING_WORK:-/tmp/runcodes-python-work}:/work
+    depends_on:
+      database:
+        condition: service_healthy
+      storage-init:
+        condition: service_completed_successfully
+  smtp4dev:
+    image: rnwood/smtp4dev
+    environment:
+      ServerOptions__HostName: smtp4dev
+  caddy:
+    image: caddy:alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    ports:
+      - "${RUNCODES_BIND_ADDRESS:-127.0.0.1}:18090:80"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./mockup-novo-site/index.html:/srv/index.html:ro
+      - ./mockup-novo-site/css:/srv/css:ro
+      - ./mockup-novo-site/dist:/srv/dist:ro
+    depends_on:
+      - web
+volumes:
+  database18:
+  submission-storage:

@@ -1,0 +1,14 @@
+:80 {
+    respond /internal/* 404
+    @api path /api /api/*
+    handle @api {
+        request_body {
+            max_size 6MB
+        }
+        reverse_proxy web:8000
+    }
+    handle {
+        root * /srv
+        file_server
+    }
+}

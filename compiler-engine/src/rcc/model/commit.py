@@ -1,0 +1,152 @@
+import datetime
+from typing import TYPE_CHECKING, override
+from uuid import UUID
+
+if TYPE_CHECKING:
+    from ..languages import Language
+
+
+class Commit:
+    STATUS_IN_QUEUE: int = 0
+    STATUS_COMPILING: int = 1
+    STATUS_COMPILED: int = 2
+    STATUS_RUNNING: int = 10
+    STATUS_INCOMPLETE: int = 4
+    STATUS_COMPLETED: int = 5
+    STATUS_ERROR: int = 6
+    STATUS_INTERNAL_ERROR: int = 9
+    STATUS_PROCESSING: int = 11
+
+    grading_lease: UUID | None = None
+
+    id: int
+    user_email: str
+    exercise_id: int
+    real_exercise_id: int
+    status: int
+    commit_hash: str
+    corrects: int
+    score: float
+    is_compiled: bool
+    compiled_message: str
+    commit_time: datetime.datetime
+    compilation_started_time: datetime.datetime | None
+    compilation_finished_time: datetime.datetime | None
+    compiled_signal: str | int | None
+    compiled_error: str
+    user_ip: str | None
+    aws_key: str
+    offering_id: int
+    real_offering_id: int
+    course_id: int
+    is_make: bool
+    fname: str | None
+    language: Language | None
+    # Derived while processing (see rcc.engine.common.set_extension /
+    # rcc.engine.workspace.copy_source_files).
+    extension: str | None
+    is_compilable: bool
+    # How this correction was executed, persisted next to the results.
+    executor: str | None
+    executor_metadata: dict[str, object]
+    # Free-form metadata attached by some tests.
+    test_cases: object
+
+    def __init__(
+        self,
+        commit_id: int,
+        user_email: str,
+        exercise_id: int,
+        real_exercise_id: int,
+        status: int,
+        commit_hash: str,
+        corrects: int,
+        score: float,
+        is_compiled: bool,
+        compiled_message: str,
+        commit_time: datetime.datetime,
+        compilation_started_time: datetime.datetime | None,
+        compilation_finished_time: datetime.datetime | None,
+        compiled_signal: str | int | None,
+        compiled_error: str,
+        user_ip: str | None,
+        aws_key: str,
+        offering_id: int,
+        real_offering_id: int,
+        course_id: int,
+        fname: str | None = None,
+        language: Language | None = None,
+    ) -> None:
+        self.id = commit_id
+        self.user_email = user_email
+        self.exercise_id = exercise_id
+        self.real_exercise_id = real_exercise_id
+        self.status = status
+        self.commit_hash = commit_hash
+        self.corrects = corrects
+        self.score = score
+        self.is_compiled = is_compiled
+        self.compiled_message = compiled_message
+        self.commit_time = commit_time
+        self.compilation_started_time = compilation_started_time
+        self.compilation_finished_time = compilation_finished_time
+        self.compiled_signal = compiled_signal
+        self.compiled_error = compiled_error
+        self.user_ip = user_ip
+        self.aws_key = aws_key
+        self.offering_id = offering_id
+        self.real_offering_id = real_offering_id
+        self.course_id = course_id
+        self.is_make = False
+        self.fname = fname
+        self.language = language
+        self.extension = None
+        self.is_compilable = False
+        self.executor = None
+        self.executor_metadata = {}
+        self.test_cases = None
+        # ZIP projects: configured interpreter entry point and the sources
+        # (relative to the source directory) chosen after extraction.
+        self.entry_point: str | None = None
+        self.zip_language: str | None = None
+        self.zip_image: str | None = None
+        self.src_files: list[str] | None = None
+        self.include_dirs: list[str] = []
+        # Files of the submission itself, without the teacher's extra files.
+        self.student_files: list[str] = []
+
+    def reset(self) -> None:
+        self.score = 0.0
+        self.corrects = 0
+        self.is_compiled = False
+        self.compiled_message = ""
+        self.compilation_started_time = None
+        self.compilation_finished_time = None
+        self.compiled_signal = ""
+        self.compiled_error = ""
+        self.status = Commit.STATUS_PROCESSING
+
+    @override
+    def __str__(self) -> str:
+        return (
+            f"Commit(id={self.id}, "
+            f"user_email={self.user_email}, "
+            f"exercise_id={self.exercise_id}, "
+            f"real_exercise_id={self.real_exercise_id}, "
+            f"status={self.status}, "
+            f"commit_hash={self.commit_hash}, "
+            f"corrects={self.corrects}, "
+            f"score={self.score}, "
+            f"is_compiled={self.is_compiled}, "
+            f"compiled_message={self.compiled_message}, "
+            f"commit_time={self.commit_time}, "
+            f"compilation_started_time={self.compilation_started_time}, "
+            f"compilation_finished_time={self.compilation_finished_time}, "
+            f"compiled_signal={self.compiled_signal}, "
+            f"compiled_error={self.compiled_error}, "
+            f"user_ip={self.user_ip}, "
+            f"aws_key={self.aws_key}, "
+            f"offering_id={self.offering_id}, "
+            f"real_offering_id={self.real_offering_id}, "
+            f"course_id={self.course_id})"
+        )

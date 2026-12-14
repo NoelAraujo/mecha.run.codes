@@ -1,0 +1,7220 @@
+openapi: 3.0.3
+info:
+  title: mecha.run.codes API
+  version: 1.0.0
+paths:
+  /api/schema:
+    get:
+      operationId: schema_retrieve
+      description: |-
+        OpenApi3 schema for this API. Format can be selected via content negotiation.
+
+        - YAML: application/vnd.oai.openapi
+        - JSON: application/vnd.oai.openapi+json
+      parameters:
+      - in: query
+        name: format
+        schema:
+          type: string
+          enum:
+          - json
+          - yaml
+      - in: query
+        name: lang
+        schema:
+          type: string
+          enum:
+          - af
+          - ar
+          - ar-dz
+          - ast
+          - az
+          - be
+          - bg
+          - bn
+          - br
+          - bs
+          - ca
+          - ckb
+          - cs
+          - cy
+          - da
+          - de
+          - dsb
+          - el
+          - en
+          - en-au
+          - en-gb
+          - eo
+          - es
+          - es-ar
+          - es-co
+          - es-mx
+          - es-ni
+          - es-ve
+          - et
+          - eu
+          - fa
+          - fi
+          - fr
+          - fy
+          - ga
+          - gd
+          - gl
+          - he
+          - hi
+          - hr
+          - hsb
+          - hu
+          - hy
+          - ia
+          - id
+          - ig
+          - io
+          - is
+          - it
+          - ja
+          - ka
+          - kab
+          - kk
+          - km
+          - kn
+          - ko
+          - ky
+          - lb
+          - lt
+          - lv
+          - mk
+          - ml
+          - mn
+          - mr
+          - ms
+          - my
+          - nb
+          - ne
+          - nl
+          - nn
+          - os
+          - pa
+          - pl
+          - pt
+          - pt-br
+          - ro
+          - ru
+          - sk
+          - sl
+          - sq
+          - sr
+          - sr-latn
+          - sv
+          - sw
+          - ta
+          - te
+          - tg
+          - th
+          - tk
+          - tr
+          - tt
+          - udm
+          - ug
+          - uk
+          - ur
+          - uz
+          - vi
+          - zh-hans
+          - zh-hant
+      tags:
+      - schema
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/vnd.oai.openapi:
+              schema:
+                type: object
+                additionalProperties: {}
+            application/yaml:
+              schema:
+                type: object
+                additionalProperties: {}
+            application/vnd.oai.openapi+json:
+              schema:
+                type: object
+                additionalProperties: {}
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/action-plans/{id}:
+    get:
+      operationId: v1_action_plans_retrieve
+      description: Consulta os detalhes e o estado atual de um plano de aprovação.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ActionPlanData'
+          description: ''
+  /api/v1/action-plans/{id}/approve:
+    post:
+      operationId: v1_action_plans_approve_create
+      description: Aprova e executa um plano pendente de forma atômica e de uso único.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ActionPlanApproveResult'
+          description: ''
+  /api/v1/administration/accounts:
+    get:
+      operationId: v1_administration_accounts_list
+      parameters:
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Nome ou e-mail
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AccountData'
+          description: ''
+    post:
+      operationId: v1_administration_accounts_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InviteData'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/InviteData'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/InviteData'
+        required: true
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountData'
+          description: ''
+  /api/v1/administration/accounts/{email}:
+    patch:
+      operationId: v1_administration_accounts_partial_update
+      parameters:
+      - in: path
+        name: email
+        schema:
+          type: string
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedAccountData'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedAccountData'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedAccountData'
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountData'
+          description: ''
+  /api/v1/administration/accounts/{email}/invite:
+    post:
+      operationId: v1_administration_accounts_invite_create
+      parameters:
+      - in: path
+        name: email
+        schema:
+          type: string
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '202':
+          description: No response body
+  /api/v1/administration/activity:
+    get:
+      operationId: v1_administration_activity_list
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ActivityData'
+          description: ''
+  /api/v1/administration/courses:
+    get:
+      operationId: v1_administration_courses_list
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CourseData'
+          description: ''
+    post:
+      operationId: v1_administration_courses_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CourseData'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CourseData'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CourseData'
+        required: true
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CourseData'
+          description: ''
+  /api/v1/administration/courses/{id}:
+    get:
+      operationId: v1_administration_courses_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CourseData'
+          description: ''
+    put:
+      operationId: v1_administration_courses_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CourseData'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CourseData'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CourseData'
+        required: true
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CourseData'
+          description: ''
+    patch:
+      operationId: v1_administration_courses_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedCourseData'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedCourseData'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedCourseData'
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CourseData'
+          description: ''
+  /api/v1/administration/logs:
+    get:
+      operationId: v1_administration_logs_list
+      parameters:
+      - in: query
+        name: action
+        schema:
+          type: string
+        description: Trecho da ação
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: query
+        name: user_email
+        schema:
+          type: string
+        description: Trecho do e-mail
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedAuditLogDataList'
+          description: ''
+  /api/v1/administration/mail-logs:
+    get:
+      operationId: v1_administration_mail_logs_list
+      description: Histórico somente leitura; a API não envia nem altera mensagens.
+      parameters:
+      - in: query
+        name: opened
+        schema:
+          type: string
+        description: 1 para abertos, 0 para não abertos; vazio para todos
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: query
+        name: sent_to
+        schema:
+          type: string
+        description: Trecho do destinatário
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedMailLogDataList'
+          description: ''
+  /api/v1/administration/statistics:
+    get:
+      operationId: v1_administration_statistics_retrieve
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StatisticsData'
+          description: ''
+  /api/v1/administration/statistics/history:
+    get:
+      operationId: v1_administration_statistics_history_retrieve
+      description: Visão global (ou de uma turma) para administradores.
+      parameters:
+      - in: query
+        name: bucket
+        schema:
+          type: string
+        description: day (padrão) ou week
+      - in: query
+        name: end
+        schema:
+          type: string
+          format: date
+        description: Data final (AAAA-MM-DD)
+      - in: query
+        name: exercise
+        schema:
+          type: integer
+        description: ID do exercício
+      - in: query
+        name: offering
+        schema:
+          type: integer
+        description: ID da turma
+      - in: query
+        name: start
+        schema:
+          type: string
+          format: date
+        description: Data inicial (AAAA-MM-DD)
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/administration/universities:
+    get:
+      operationId: v1_administration_universities_list
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/UniversityData'
+          description: ''
+    post:
+      operationId: v1_administration_universities_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UniversityData'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/UniversityData'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/UniversityData'
+        required: true
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UniversityData'
+          description: ''
+  /api/v1/administration/universities/{id}:
+    get:
+      operationId: v1_administration_universities_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UniversityData'
+          description: ''
+    put:
+      operationId: v1_administration_universities_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UniversityData'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/UniversityData'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/UniversityData'
+        required: true
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UniversityData'
+          description: ''
+    patch:
+      operationId: v1_administration_universities_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedUniversityData'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedUniversityData'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedUniversityData'
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UniversityData'
+          description: ''
+  /api/v1/alerts:
+    get:
+      operationId: v1_alerts_list
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AlertData'
+          description: ''
+    post:
+      operationId: v1_alerts_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AlertData'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/AlertData'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AlertData'
+        required: true
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AlertData'
+          description: ''
+  /api/v1/alerts/{id}:
+    get:
+      operationId: v1_alerts_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AlertData'
+          description: ''
+    put:
+      operationId: v1_alerts_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AlertData'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/AlertData'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AlertData'
+        required: true
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AlertData'
+          description: ''
+    patch:
+      operationId: v1_alerts_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedAlertData'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedAlertData'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedAlertData'
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AlertData'
+          description: ''
+    delete:
+      operationId: v1_alerts_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/auth/cli/authorize:
+    post:
+      operationId: v1_auth_cli_authorize_create
+      description: Gera código de uso único (PKCE S256) após consentimento do usuário
+        na web.
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CliAuthorizeInput'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CliAuthorizeInput'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CliAuthorizeInput'
+        required: true
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CliAuthorizeData'
+          description: ''
+  /api/v1/auth/cli/token:
+    post:
+      operationId: v1_auth_cli_token_create
+      description: Troca o código PKCE de uso único por um token pessoal revogável.
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CliTokenExchangeInput'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CliTokenExchangeInput'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CliTokenExchangeInput'
+        required: true
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CliTokenExchangeData'
+          description: ''
+  /api/v1/auth/tokens:
+    get:
+      operationId: v1_auth_tokens_list
+      description: Lista e cria tokens pessoais revogáveis para o usuário autenticado.
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ApiTokenData'
+          description: ''
+    post:
+      operationId: v1_auth_tokens_create
+      description: Lista e cria tokens pessoais revogáveis para o usuário autenticado.
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ApiTokenCreateInput'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ApiTokenCreateInput'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ApiTokenCreateInput'
+        required: true
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiTokenCreateData'
+          description: ''
+  /api/v1/auth/tokens/{id}:
+    delete:
+      operationId: v1_auth_tokens_destroy
+      description: Revoga um token pessoal do próprio usuário.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/enrollments:
+    post:
+      operationId: v1_enrollments_create
+      description: Matrícula do aluno pelo código divulgado pelo professor da turma.
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EnrollmentCodeInput'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/EnrollmentCodeInput'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/EnrollmentCodeInput'
+        required: true
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OfferingData'
+          description: ''
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OfferingData'
+          description: ''
+  /api/v1/exercise-lists/{id}:
+    get:
+      operationId: v1_exercise_lists_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExerciseListData'
+          description: ''
+    patch:
+      operationId: v1_exercise_lists_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedExerciseListUpdateInput'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedExerciseListUpdateInput'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedExerciseListUpdateInput'
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExerciseListData'
+          description: ''
+    delete:
+      operationId: v1_exercise_lists_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/exercise-lists/{id}/items:
+    post:
+      operationId: v1_exercise_lists_items_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddItemInput'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/AddItemInput'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AddItemInput'
+        required: true
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExerciseListData'
+          description: ''
+    put:
+      operationId: v1_exercise_lists_items_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ItemsInput'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ItemsInput'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ItemsInput'
+        required: true
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExerciseListData'
+          description: ''
+  /api/v1/exercise-lists/{id}/items/{exercise_id}:
+    delete:
+      operationId: v1_exercise_lists_items_destroy
+      parameters:
+      - in: path
+        name: exercise_id
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/exercise-lists/{id}/publish:
+    post:
+      operationId: v1_exercise_lists_publish_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PublishInput'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PublishInput'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PublishInput'
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExerciseListData'
+          description: ''
+  /api/v1/exercise-lists/{id}/publish-plans:
+    post:
+      operationId: v1_exercise_lists_publish_plans_create
+      description: Prepara um plano de publicação de lista para aprovação explícita
+        pelo professor.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PublishPlanCreateInput'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PublishPlanCreateInput'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PublishPlanCreateInput'
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ActionPlanData'
+          description: ''
+  /api/v1/exercises/{id}:
+    get:
+      operationId: v1_exercises_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExerciseDetailData'
+          description: ''
+    patch:
+      operationId: v1_exercises_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedExerciseInput'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedExerciseInput'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedExerciseInput'
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExerciseInput'
+          description: ''
+    delete:
+      operationId: v1_exercises_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/exercises/{id}/auxiliary/{file_id}:
+    get:
+      operationId: v1_exercises_auxiliary_retrieve
+      description: Download autenticado do material do professor liberado ao aluno.
+      parameters:
+      - in: path
+        name: file_id
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+          description: ''
+  /api/v1/exercises/{id}/history:
+    get:
+      operationId: v1_exercises_history_list
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SubmissionData'
+          description: ''
+  /api/v1/exercises/{id}/student-view:
+    get:
+      operationId: v1_exercises_student_view_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StudentViewData'
+          description: ''
+  /api/v1/exercises/{id}/submission-bundle:
+    get:
+      operationId: v1_exercises_submission_bundle_list
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/BundleSubmissionData'
+          description: ''
+  /api/v1/exercises/{id}/submissions:
+    post:
+      operationId: v1_exercises_submissions_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/UploadData'
+        required: true
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SubmissionData'
+          description: ''
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SubmissionData'
+          description: ''
+  /api/v1/exercises/{id}/submissions/inspect:
+    post:
+      operationId: v1_exercises_submissions_inspect_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ZipInspectInput'
+        required: true
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ZipInspectionData'
+          description: ''
+  /api/v1/exercises/{id}/teaching/archive:
+    post:
+      operationId: v1_exercises_teaching_archive_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExerciseArchiveData'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ExerciseArchiveData'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ExerciseArchiveData'
+        required: true
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExerciseArchiveData'
+          description: ''
+  /api/v1/exercises/{id}/teaching/auxiliary:
+    get:
+      operationId: v1_exercises_teaching_auxiliary_list
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AuxiliaryFileData'
+          description: ''
+    post:
+      operationId: v1_exercises_teaching_auxiliary_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AuxiliaryFile'
+        required: true
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuxiliaryFileData'
+          description: ''
+  /api/v1/exercises/{id}/teaching/auxiliary/{file_id}:
+    get:
+      operationId: v1_exercises_teaching_auxiliary_retrieve
+      parameters:
+      - in: path
+        name: file_id
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+          description: ''
+    delete:
+      operationId: v1_exercises_teaching_auxiliary_destroy
+      parameters:
+      - in: path
+        name: file_id
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/exercises/{id}/teaching/cases:
+    get:
+      operationId: v1_exercises_teaching_cases_list
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CaseListData'
+          description: ''
+    post:
+      operationId: v1_exercises_teaching_cases_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CaseBatch'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CaseBatch'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CaseBatch'
+        required: true
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CaseBatchResult'
+          description: ''
+  /api/v1/exercises/{id}/teaching/cases.zip:
+    get:
+      operationId: v1_exercises_teaching_cases.zip_retrieve
+      description: Exporta todos os casos de teste de um exercício em um arquivo ZIP.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/zip:
+              schema:
+                type: string
+                format: binary
+          description: ''
+  /api/v1/exercises/{id}/teaching/cases/{case_id}:
+    get:
+      operationId: v1_exercises_teaching_cases_retrieve
+      parameters:
+      - in: path
+        name: case_id
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CaseDetailData'
+          description: ''
+    patch:
+      operationId: v1_exercises_teaching_cases_partial_update
+      parameters:
+      - in: path
+        name: case_id
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedCaseInput'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedCaseInput'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedCaseInput'
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CaseDetailData'
+          description: ''
+    delete:
+      operationId: v1_exercises_teaching_cases_destroy
+      parameters:
+      - in: path
+        name: case_id
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/exercises/{id}/teaching/cases/{case_id}/ctest-suite:
+    get:
+      operationId: v1_exercises_teaching_cases_ctest_suite_retrieve
+      description: Teacher-only upload endpoint for the reserved CTest suite attachment.
+      parameters:
+      - in: path
+        name: case_id
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CTestSuiteData'
+          description: ''
+    put:
+      operationId: v1_exercises_teaching_cases_ctest_suite_update
+      description: Teacher-only upload endpoint for the reserved CTest suite attachment.
+      parameters:
+      - in: path
+        name: case_id
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CTestSuiteUpload'
+        required: true
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CTestSuiteData'
+          description: ''
+    delete:
+      operationId: v1_exercises_teaching_cases_ctest_suite_destroy
+      description: Teacher-only upload endpoint for the reserved CTest suite attachment.
+      parameters:
+      - in: path
+        name: case_id
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/exercises/{id}/teaching/cases/{case_id}/files:
+    get:
+      operationId: v1_exercises_teaching_cases_files_list
+      parameters:
+      - in: path
+        name: case_id
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CaseFileData'
+          description: ''
+    post:
+      operationId: v1_exercises_teaching_cases_files_create
+      parameters:
+      - in: path
+        name: case_id
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AuxiliaryFile'
+        required: true
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CaseFileData'
+          description: ''
+  /api/v1/exercises/{id}/teaching/cases/{case_id}/files/{file_id}:
+    get:
+      operationId: v1_exercises_teaching_cases_files_retrieve
+      parameters:
+      - in: path
+        name: case_id
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: file_id
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+          description: ''
+    delete:
+      operationId: v1_exercises_teaching_cases_files_destroy
+      parameters:
+      - in: path
+        name: case_id
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: file_id
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/exercises/{id}/teaching/cases/import:
+    post:
+      operationId: v1_exercises_teaching_cases_import_create
+      description: Queue a CSV of cases so a large import reports progress and resumes.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '202':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobData'
+          description: ''
+  /api/v1/exercises/{id}/teaching/config:
+    get:
+      operationId: v1_exercises_teaching_config_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExerciseSettings'
+          description: ''
+  /api/v1/exercises/{id}/teaching/jobs:
+    get:
+      operationId: v1_exercises_teaching_jobs_list
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/JobData'
+          description: ''
+    post:
+      operationId: v1_exercises_teaching_jobs_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/JobInput'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/JobInput'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/JobInput'
+        required: true
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '202':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobData'
+          description: ''
+  /api/v1/exercises/{id}/teaching/jobs/{job_id}:
+    get:
+      operationId: v1_exercises_teaching_jobs_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: job_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobDetailData'
+          description: ''
+  /api/v1/exercises/{id}/teaching/jobs/{job_id}/download:
+    get:
+      operationId: v1_exercises_teaching_jobs_download_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: job_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/zip:
+              schema:
+                type: string
+                format: binary
+          description: ''
+  /api/v1/exercises/{id}/teaching/jobs/{job_id}/retry:
+    post:
+      operationId: v1_exercises_teaching_jobs_retry_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: job_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '202':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobData'
+          description: ''
+  /api/v1/exercises/{id}/teaching/prompt-review:
+    get:
+      operationId: v1_exercises_teaching_prompt_review_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PromptReviewData'
+          description: ''
+    put:
+      operationId: v1_exercises_teaching_prompt_review_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PromptReviewData'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PromptReviewData'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PromptReviewData'
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PromptReviewData'
+          description: ''
+  /api/v1/exercises/{id}/teaching/reference-preflight:
+    post:
+      operationId: v1_exercises_teaching_reference_preflight_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ZipInspectInput'
+        required: true
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReferencePreflightData'
+          description: ''
+  /api/v1/exercises/{id}/teaching/reference-runs:
+    get:
+      operationId: v1_exercises_teaching_reference_runs_list
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ReferenceRunData'
+          description: ''
+    post:
+      operationId: v1_exercises_teaching_reference_runs_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ReferenceRunInput'
+        required: true
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '202':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReferenceRunData'
+          description: ''
+  /api/v1/exercises/{id}/teaching/reference-runs/{run_id}:
+    get:
+      operationId: v1_exercises_teaching_reference_runs_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: run_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReferenceRunData'
+          description: ''
+  /api/v1/exercises/{id}/teaching/reference-runs/{run_id}/cancel:
+    post:
+      operationId: v1_exercises_teaching_reference_runs_cancel_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: run_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '202':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReferenceRunData'
+          description: ''
+  /api/v1/exercises/{id}/teaching/results:
+    get:
+      operationId: v1_exercises_teaching_results_list
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TeachingSubmissionData'
+          description: ''
+  /api/v1/exercises/{id}/teaching/results.csv:
+    get:
+      operationId: v1_exercises_teaching_results.csv_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '200':
+          content:
+            text/csv:
+              schema:
+                type: string
+                format: binary
+          description: ''
+  /api/v1/exercises/{id}/teaching/submissions.zip:
+    get:
+      operationId: v1_exercises_teaching_submissions.zip_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/zip:
+              schema:
+                type: string
+                format: binary
+          description: ''
+  /api/v1/exercises/{id}/teaching/test-suite:
+    get:
+      operationId: v1_exercises_teaching_test_suite_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TestSuiteData'
+          description: ''
+    put:
+      operationId: v1_exercises_teaching_test_suite_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/TestSuiteUpload'
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TestSuiteUpload'
+        required: true
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TestSuiteData'
+          description: ''
+    patch:
+      operationId: v1_exercises_teaching_test_suite_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedTestSuiteWeights'
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedTestSuiteWeights'
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TestSuiteData'
+          description: ''
+    delete:
+      operationId: v1_exercises_teaching_test_suite_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/faq:
+    get:
+      operationId: v1_faq_list
+      parameters:
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Título, texto ou tags
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/QuestionData'
+          description: ''
+    post:
+      operationId: v1_faq_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QuestionData'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/QuestionData'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/QuestionData'
+        required: true
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QuestionData'
+          description: ''
+  /api/v1/faq/{id}:
+    get:
+      operationId: v1_faq_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QuestionData'
+          description: ''
+    put:
+      operationId: v1_faq_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QuestionData'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/QuestionData'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/QuestionData'
+        required: true
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QuestionData'
+          description: ''
+    patch:
+      operationId: v1_faq_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedQuestionData'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedQuestionData'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedQuestionData'
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QuestionData'
+          description: ''
+    delete:
+      operationId: v1_faq_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/health:
+    get:
+      operationId: v1_health_retrieve
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+          description: ''
+  /api/v1/library/exercises:
+    get:
+      operationId: v1_library_exercises_list
+      parameters:
+      - in: query
+        name: extension
+        schema:
+          type: array
+          items:
+            type: string
+        description: Extensão aceita, por exemplo c, cpp ou py
+      - in: query
+        name: offering
+        schema:
+          type: integer
+        description: Turma de origem que o usuário pode consultar
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Título ou descrição
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PublicExerciseData'
+          description: ''
+  /api/v1/library/exercises/{id}:
+    get:
+      operationId: v1_library_exercises_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicExerciseData'
+          description: ''
+  /api/v1/library/exercises/{id}/copy:
+    post:
+      operationId: v1_library_exercises_copy_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LibraryCopyInput'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/LibraryCopyInput'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/LibraryCopyInput'
+        required: true
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExerciseData'
+          description: ''
+  /api/v1/library/formats:
+    get:
+      operationId: v1_library_formats_list
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AllowedFormatData'
+          description: ''
+  /api/v1/library/offerings:
+    get:
+      operationId: v1_library_offerings_list
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/LibraryOfferingData'
+          description: ''
+  /api/v1/offerings:
+    get:
+      operationId: v1_offerings_list
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/OfferingData'
+          description: ''
+  /api/v1/offerings/{id}:
+    get:
+      operationId: v1_offerings_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OfferingData'
+          description: ''
+  /api/v1/offerings/{id}/enrollments:
+    get:
+      operationId: v1_offerings_enrollments_list
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/EnrollmentData'
+          description: ''
+    post:
+      operationId: v1_offerings_enrollments_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EnrollmentData'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/EnrollmentData'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/EnrollmentData'
+        required: true
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EnrollmentData'
+          description: ''
+  /api/v1/offerings/{id}/enrollments/bulk:
+    post:
+      operationId: v1_offerings_enrollments_bulk_create
+      description: Matrícula, bloqueio, reativação ou remoção administrativa em lote
+        na turma.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BulkEnrollmentInput'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/BulkEnrollmentInput'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/BulkEnrollmentInput'
+        required: true
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BulkEnrollmentResultData'
+          description: ''
+  /api/v1/offerings/{id}/exercise-lists:
+    get:
+      operationId: v1_offerings_exercise_lists_list
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ExerciseListData'
+          description: ''
+    post:
+      operationId: v1_offerings_exercise_lists_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExerciseListInput'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ExerciseListInput'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ExerciseListInput'
+        required: true
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExerciseListData'
+          description: ''
+  /api/v1/offerings/{id}/exercises:
+    get:
+      operationId: v1_offerings_exercises_list
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ExerciseData'
+          description: ''
+    post:
+      operationId: v1_offerings_exercises_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExerciseInput'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ExerciseInput'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ExerciseInput'
+        required: true
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExerciseInput'
+          description: ''
+  /api/v1/offerings/{id}/progress:
+    get:
+      operationId: v1_offerings_progress_retrieve
+      description: 'Resumo de progresso na turma: aluno vê o próprio; equipe vê o
+        consolidado.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OfferingProgressData'
+          description: ''
+  /api/v1/offerings/{id}/teaching/archived:
+    get:
+      operationId: v1_offerings_teaching_archived_list
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ExerciseData'
+          description: ''
+  /api/v1/offerings/{id}/teaching/enrollment-code/rotate:
+    post:
+      operationId: v1_offerings_teaching_enrollment_code_rotate_create
+      description: Gera um novo código de matrícula único para a turma.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EnrollmentCodeRotateInput'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/EnrollmentCodeRotateInput'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/EnrollmentCodeRotateInput'
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EnrollmentCodeRotateData'
+          description: ''
+  /api/v1/offerings/{id}/teaching/formats:
+    get:
+      operationId: v1_offerings_teaching_formats_list
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AllowedFormatData'
+          description: ''
+  /api/v1/offerings/{id}/teaching/mail:
+    get:
+      operationId: v1_offerings_teaching_mail_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OfferingMailOutboxData'
+          description: ''
+    post:
+      operationId: v1_offerings_teaching_mail_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OfferingMailInput'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/OfferingMailInput'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/OfferingMailInput'
+        required: true
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OfferingMailResultData'
+          description: ''
+  /api/v1/offerings/{id}/teaching/results.csv:
+    get:
+      operationId: v1_offerings_teaching_results.csv_retrieve
+      description: Exporta planilha consolidada de notas da turma (melhor nota por
+        exercício).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '200':
+          content:
+            text/csv:
+              schema:
+                type: string
+                format: binary
+          description: ''
+  /api/v1/offerings/{id}/teaching/sources:
+    get:
+      operationId: v1_offerings_teaching_sources_list
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Título do exercício
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ExerciseData'
+          description: ''
+    post:
+      operationId: v1_offerings_teaching_sources_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExerciseCopyInput'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ExerciseCopyInput'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ExerciseCopyInput'
+        required: true
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExerciseData'
+          description: ''
+  /api/v1/offerings/{id}/teaching/statistics/history:
+    get:
+      operationId: v1_offerings_teaching_statistics_history_retrieve
+      description: Histórico de uma turma; exige professor da turma ou administrador.
+      parameters:
+      - in: query
+        name: bucket
+        schema:
+          type: string
+        description: day (padrão) ou week
+      - in: query
+        name: end
+        schema:
+          type: string
+          format: date
+        description: Data final (AAAA-MM-DD)
+      - in: query
+        name: exercise
+        schema:
+          type: integer
+        description: ID do exercício
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      - in: query
+        name: start
+        schema:
+          type: string
+          format: date
+        description: Data inicial (AAAA-MM-DD)
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/ready:
+    get:
+      operationId: v1_ready_retrieve
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+          description: ''
+        '503':
+          content:
+            application/json:
+              schema:
+                type: object
+          description: ''
+  /api/v1/session/csrf:
+    get:
+      operationId: v1_session_csrf_retrieve
+      tags:
+      - v1
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionConfig'
+          description: ''
+  /api/v1/session/login:
+    post:
+      operationId: v1_session_login_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SignInData'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/SignInData'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/SignInData'
+        required: true
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CsrfToken'
+          description: ''
+        '401':
+          description: No response body
+  /api/v1/session/logout:
+    post:
+      operationId: v1_session_logout_create
+      tags:
+      - v1
+      security:
+      - {}
+      responses:
+        '204':
+          description: No response body
+  /api/v1/session/password:
+    post:
+      operationId: v1_session_password_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PasswordChangeData'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PasswordChangeData'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PasswordChangeData'
+        required: true
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PasswordChanged'
+          description: ''
+  /api/v1/session/profile:
+    get:
+      operationId: v1_session_profile_retrieve
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProfileData'
+          description: ''
+    patch:
+      operationId: v1_session_profile_partial_update
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedProfileUpdate'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedProfileUpdate'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedProfileUpdate'
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProfileData'
+          description: ''
+  /api/v1/session/recovery:
+    post:
+      operationId: v1_session_recovery_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RecoveryData'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/RecoveryData'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/RecoveryData'
+        required: true
+      security:
+      - {}
+      responses:
+        '202':
+          description: No response body
+  /api/v1/submissions/{id}:
+    get:
+      operationId: v1_submissions_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SubmissionDetailData'
+          description: ''
+  /api/v1/submissions/{id}/bundle:
+    get:
+      operationId: v1_submissions_bundle_retrieve
+      description: Detalhe de uma submissão com casos e comentários em uma chamada.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BundleSubmissionData'
+          description: ''
+  /api/v1/submissions/{id}/cases:
+    get:
+      operationId: v1_submissions_cases_list
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CaseData'
+          description: ''
+  /api/v1/submissions/{id}/comments:
+    get:
+      operationId: v1_submissions_comments_list
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CommentData'
+          description: ''
+    post:
+      operationId: v1_submissions_comments_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CommentInput'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CommentInput'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CommentInput'
+        required: true
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CommentData'
+          description: ''
+  /api/v1/submissions/{id}/file:
+    get:
+      operationId: v1_submissions_file_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+            application/zip:
+              schema:
+                type: string
+                format: binary
+          description: ''
+  /api/v1/submissions/{id}/teaching/grade:
+    patch:
+      operationId: v1_submissions_teaching_grade_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedManualGrade'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedManualGrade'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedManualGrade'
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SubmissionData'
+          description: ''
+  /api/v1/submissions/{id}/teaching/prompt-review:
+    get:
+      operationId: v1_submissions_teaching_prompt_review_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PromptReviewResult'
+          description: ''
+  /api/v1/submissions/{id}/teaching/requeue:
+    post:
+      operationId: v1_submissions_teaching_requeue_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '202':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SubmissionData'
+          description: ''
+  /api/v1/teaching/catalog:
+    get:
+      operationId: v1_teaching_catalog_retrieve
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TeachingCatalogData'
+          description: ''
+  /api/v1/teaching/exercises/{id}/zip-profile:
+    get:
+      operationId: v1_teaching_exercises_zip_profile_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ZipProfileData'
+          description: ''
+    put:
+      operationId: v1_teaching_exercises_zip_profile_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ZipProfileData'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ZipProfileData'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ZipProfileData'
+        required: true
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ZipProfileData'
+          description: ''
+    delete:
+      operationId: v1_teaching_exercises_zip_profile_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/teaching/offerings:
+    post:
+      operationId: v1_teaching_offerings_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OfferingInput'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/OfferingInput'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/OfferingInput'
+        required: true
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OfferingData'
+          description: ''
+  /api/v1/teaching/offerings/{id}:
+    get:
+      operationId: v1_teaching_offerings_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OfferingSettings'
+          description: ''
+    patch:
+      operationId: v1_teaching_offerings_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedOfferingInput'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedOfferingInput'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedOfferingInput'
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OfferingData'
+          description: ''
+    delete:
+      operationId: v1_teaching_offerings_destroy
+      description: |-
+        Delete an empty class, refusing to cascade over submissions.
+
+        The legacy schema declares ``ON DELETE CASCADE`` from offerings to
+        exercises and from exercises to commits. A bare delete would silently
+        erase every delivery of the class. This endpoint checks for ``commits``
+        first and answers 409 without writing anything. When the class has no
+        deliveries, enrollments, exercises (with their cases, files and links)
+        and alerts are removed in one transaction.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/teaching/profile:
+    get:
+      operationId: v1_teaching_profile_retrieve
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TeachingProfileData'
+          description: ''
+  /api/v1/tickets:
+    get:
+      operationId: v1_tickets_list
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TicketData'
+          description: ''
+    post:
+      operationId: v1_tickets_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TicketCreateData'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/TicketCreateData'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/TicketCreateData'
+        required: true
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketData'
+          description: ''
+  /api/v1/tickets/{id}:
+    get:
+      operationId: v1_tickets_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketData'
+          description: ''
+    patch:
+      operationId: v1_tickets_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedTicketUpdateData'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedTicketUpdateData'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedTicketUpdateData'
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketData'
+          description: ''
+  /api/v1/tickets/{id}/close:
+    post:
+      operationId: v1_tickets_close_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketData'
+          description: ''
+  /api/v1/tickets/{id}/solve:
+    post:
+      operationId: v1_tickets_solve_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketData'
+          description: ''
+components:
+  schemas:
+    AccountData:
+      type: object
+      properties:
+        email:
+          type: string
+          readOnly: true
+        name:
+          type: string
+          maxLength: 255
+        type:
+          $ref: '#/components/schemas/TypeEnum'
+        confirmed:
+          type: boolean
+          nullable: true
+        university_id:
+          type: integer
+          maximum: 2147483647
+          minimum: -2147483648
+          nullable: true
+      required:
+      - email
+      - name
+      - type
+    ActionEnum:
+      enum:
+      - enroll
+      - ban
+      - unban
+      - remove
+      type: string
+      description: |-
+        * `enroll` - enroll
+        * `ban` - ban
+        * `unban` - unban
+        * `remove` - remove
+    ActionPlanApproveResult:
+      type: object
+      properties:
+        plan:
+          $ref: '#/components/schemas/ActionPlanData'
+        result:
+          type: object
+          additionalProperties: {}
+      required:
+      - plan
+      - result
+    ActionPlanData:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        kind:
+          $ref: '#/components/schemas/ActionPlanKindEnum'
+        offering_id:
+          type: integer
+          readOnly: true
+        target_id:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+        payload: {}
+        summary: {}
+        expected_revision:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          nullable: true
+        created_by:
+          type: string
+          format: email
+          maxLength: 254
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        expires_at:
+          type: string
+          format: date-time
+        approved_by:
+          oneOf:
+          - type: string
+            format: email
+            maxLength: 254
+          - type: string
+            maxLength: 0
+        executed_at:
+          type: string
+          format: date-time
+          nullable: true
+        status:
+          $ref: '#/components/schemas/ActionPlanStatusEnum'
+        approval_url:
+          type: string
+          readOnly: true
+      required:
+      - approval_url
+      - created_at
+      - created_by
+      - expires_at
+      - id
+      - kind
+      - offering_id
+      - target_id
+    ActionPlanKindEnum:
+      enum:
+      - publish_list
+      - update_deadline
+      - bulk_regrade
+      type: string
+      description: |-
+        * `publish_list` - Publicar lista
+        * `update_deadline` - Alterar prazo
+        * `bulk_regrade` - Recorreção em lote
+    ActionPlanStatusEnum:
+      enum:
+      - pending
+      - executed
+      - expired
+      - invalidated
+      type: string
+      description: |-
+        * `pending` - Pendente
+        * `executed` - Executado
+        * `expired` - Expirado
+        * `invalidated` - Invalidado
+    ActivityData:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        user_email_id:
+          type: string
+          readOnly: true
+        status:
+          type: integer
+          maximum: 2147483647
+          minimum: -2147483648
+        score:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          nullable: true
+        commit_time:
+          type: string
+          format: date-time
+        exercise_id:
+          type: integer
+          readOnly: true
+      required:
+      - commit_time
+      - exercise_id
+      - id
+      - status
+      - user_email_id
+    AddItemInput:
+      type: object
+      properties:
+        exercise_id:
+          type: integer
+          minimum: 1
+        expected_revision:
+          type: integer
+          minimum: 1
+      required:
+      - exercise_id
+    AlertData:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        type:
+          $ref: '#/components/schemas/AlertTypeEnum'
+        offering_id:
+          type: integer
+          nullable: true
+        recipients:
+          $ref: '#/components/schemas/AlertRecipientsEnum'
+        user_email:
+          type: string
+          readOnly: true
+        valid:
+          type: string
+          format: date
+        title:
+          type: string
+          maxLength: 100
+        message:
+          type: string
+          maxLength: 255
+      required:
+      - id
+      - message
+      - recipients
+      - title
+      - type
+      - user_email
+      - valid
+    AlertRecipientsEnum:
+      enum:
+      - 0
+      - 1
+      - 2
+      type: integer
+      description: |-
+        * `0` - Alunos
+        * `1` - Monitores
+        * `2` - Professores
+    AlertTypeEnum:
+      enum:
+      - 0
+      - 1
+      - 2
+      - 3
+      type: integer
+      description: |-
+        * `0` - Aviso (amarelo)
+        * `1` - Perigo (vermelho)
+        * `2` - Informação (azul)
+        * `3` - Sucesso (verde)
+    AllowedFormatData:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          maxLength: 200
+        extension:
+          type: string
+          maxLength: 20
+      required:
+      - extension
+      - id
+      - name
+    ApiTokenCreateData:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          maxLength: 120
+        prefix:
+          type: string
+          maxLength: 16
+        scopes: {}
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        last_used_at:
+          type: string
+          format: date-time
+          nullable: true
+        expires_at:
+          type: string
+          format: date-time
+          nullable: true
+        revoked_at:
+          type: string
+          format: date-time
+          nullable: true
+        active:
+          type: boolean
+          readOnly: true
+        token:
+          type: string
+      required:
+      - active
+      - created_at
+      - id
+      - name
+      - prefix
+      - token
+    ApiTokenCreateInput:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 120
+        scopes:
+          type: array
+          items:
+            type: string
+            maxLength: 32
+        expires_in_days:
+          type: integer
+          maximum: 365
+          minimum: 1
+          default: 90
+      required:
+      - name
+    ApiTokenData:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          maxLength: 120
+        prefix:
+          type: string
+          maxLength: 16
+        scopes: {}
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        last_used_at:
+          type: string
+          format: date-time
+          nullable: true
+        expires_at:
+          type: string
+          format: date-time
+          nullable: true
+        revoked_at:
+          type: string
+          format: date-time
+          nullable: true
+        active:
+          type: boolean
+          readOnly: true
+      required:
+      - active
+      - created_at
+      - id
+      - name
+      - prefix
+    AuditLogData:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        user_email:
+          type: string
+          maxLength: 255
+        datetime:
+          type: string
+          format: date-time
+        ip:
+          type: string
+          maxLength: 15
+        action:
+          type: string
+      required:
+      - action
+      - datetime
+      - id
+      - ip
+      - user_email
+    AuxiliaryFile:
+      type: object
+      properties:
+        file:
+          type: string
+          format: uri
+      required:
+      - file
+    AuxiliaryFileData:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        path:
+          type: string
+          maxLength: 150
+      required:
+      - id
+      - path
+    BulkEnrollmentAppliedData:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+        action:
+          type: string
+        role:
+          type: integer
+          nullable: true
+        banned:
+          type: boolean
+          nullable: true
+      required:
+      - action
+      - banned
+      - email
+      - role
+    BulkEnrollmentErrorData:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+        detail:
+          type: string
+      required:
+      - detail
+      - email
+    BulkEnrollmentInput:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/BulkEnrollmentItemInput'
+      required:
+      - items
+    BulkEnrollmentItemInput:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+        action:
+          $ref: '#/components/schemas/ActionEnum'
+        role:
+          type: integer
+          maximum: 2
+          minimum: 0
+          default: 0
+      required:
+      - action
+      - email
+    BulkEnrollmentResultData:
+      type: object
+      properties:
+        applied:
+          type: array
+          items:
+            $ref: '#/components/schemas/BulkEnrollmentAppliedData'
+        errors:
+          type: array
+          items:
+            $ref: '#/components/schemas/BulkEnrollmentErrorData'
+      required:
+      - applied
+      - errors
+    BundleCommentData:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        author_email:
+          type: string
+          format: email
+          maxLength: 254
+        text:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - author_email
+      - created_at
+      - id
+      - text
+    BundleSubmissionData:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        exercise_id:
+          type: integer
+          readOnly: true
+        status:
+          type: integer
+          maximum: 2147483647
+          minimum: -2147483648
+        score:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          nullable: true
+        corrects:
+          type: integer
+          maximum: 2147483647
+          minimum: -2147483648
+          nullable: true
+        commit_time:
+          type: string
+          format: date-time
+        user_email_id:
+          type: string
+        diagnostic:
+          type: string
+          nullable: true
+          readOnly: true
+        diagnostic_detail:
+          type: string
+          nullable: true
+          readOnly: true
+        cases:
+          type: array
+          items:
+            $ref: '#/components/schemas/CaseData'
+          readOnly: true
+        comments:
+          type: array
+          items:
+            $ref: '#/components/schemas/BundleCommentData'
+          readOnly: true
+      required:
+      - cases
+      - comments
+      - commit_time
+      - diagnostic
+      - diagnostic_detail
+      - exercise_id
+      - id
+      - status
+      - user_email_id
+    CTestSuiteData:
+      type: object
+      properties:
+        filename:
+          type: string
+          nullable: true
+        size_bytes:
+          type: integer
+          minimum: 0
+      required:
+      - filename
+      - size_bytes
+    CTestSuiteUpload:
+      type: object
+      properties:
+        file:
+          type: string
+          format: uri
+      required:
+      - file
+    CaseBatch:
+      type: object
+      properties:
+        cases:
+          type: array
+          items:
+            $ref: '#/components/schemas/CaseInput'
+      required:
+      - cases
+    CaseBatchResult:
+      type: object
+      properties:
+        ids:
+          type: array
+          items:
+            type: integer
+      required:
+      - ids
+    CaseData:
+      type: object
+      properties:
+        exercise_case_id:
+          type: integer
+          readOnly: true
+        status:
+          type: integer
+          maximum: 2147483647
+          minimum: -2147483648
+        cputime:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,11}(?:\.\d{0,4})?$
+        memused:
+          type: integer
+          maximum: 2147483647
+          minimum: -2147483648
+        diagnostic:
+          type: string
+          readOnly: true
+        ctest_summary:
+          type: object
+          additionalProperties: {}
+          description: Expose only bounded CTest diagnostics to staff, never its raw
+            text.
+          readOnly: true
+        test_group:
+          type: object
+          additionalProperties: {}
+          description: Group names are shown to everyone so the grade can be understood.
+          readOnly: true
+        weight:
+          type: integer
+          readOnly: true
+        input:
+          type: string
+          nullable: true
+          readOnly: true
+        show_input:
+          type: boolean
+          readOnly: true
+        expected_output:
+          type: string
+          nullable: true
+          readOnly: true
+        show_expected_output:
+          type: boolean
+          readOnly: true
+        user_output:
+          type: string
+          nullable: true
+          readOnly: true
+        show_user_output:
+          type: boolean
+          readOnly: true
+        user_output_state:
+          allOf:
+          - $ref: '#/components/schemas/UserOutputStateEnum'
+          readOnly: true
+      required:
+      - cputime
+      - ctest_summary
+      - diagnostic
+      - exercise_case_id
+      - expected_output
+      - input
+      - memused
+      - show_expected_output
+      - show_input
+      - show_user_output
+      - status
+      - test_group
+      - user_output
+      - user_output_state
+      - weight
+    CaseDetailData:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        test_group:
+          type: string
+          nullable: true
+          readOnly: true
+        weight:
+          type: integer
+          readOnly: true
+        input_type:
+          type: integer
+          maximum: 2147483647
+          minimum: -2147483648
+        input_filename:
+          type: string
+          nullable: true
+          readOnly: true
+        output_type:
+          type: integer
+          maximum: 2147483647
+          minimum: -2147483648
+        output_filename:
+          type: string
+          nullable: true
+          readOnly: true
+        abs_error:
+          type: number
+          format: double
+          nullable: true
+        cputime:
+          type: integer
+          maximum: 2147483647
+          minimum: -2147483648
+        maxmemsize:
+          type: integer
+          maximum: 2147483647
+          minimum: -2147483648
+        stacksize:
+          type: integer
+          maximum: 2147483647
+          minimum: -2147483648
+        file_size:
+          type: integer
+          maximum: 2147483647
+          minimum: -2147483648
+        show_input:
+          type: boolean
+          nullable: true
+        show_expected_output:
+          type: boolean
+          nullable: true
+        show_user_output:
+          type: boolean
+          nullable: true
+        input:
+          type: string
+          nullable: true
+        output:
+          type: string
+          nullable: true
+        input_base64:
+          type: string
+          nullable: true
+        output_base64:
+          type: string
+          nullable: true
+      required:
+      - cputime
+      - file_size
+      - id
+      - input
+      - input_base64
+      - input_filename
+      - input_type
+      - maxmemsize
+      - output
+      - output_base64
+      - output_filename
+      - output_type
+      - stacksize
+      - test_group
+      - weight
+    CaseFileData:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        path:
+          type: string
+          maxLength: 150
+      required:
+      - id
+      - path
+    CaseInput:
+      type: object
+      properties:
+        input:
+          type: string
+          maxLength: 100000
+        output:
+          type: string
+          maxLength: 100000
+        input_base64:
+          type: string
+          maxLength: 1333336
+        output_base64:
+          type: string
+          maxLength: 1333336
+        input_type:
+          allOf:
+          - $ref: '#/components/schemas/InputTypeEnum'
+          default: 1
+        input_filename:
+          type: string
+          maxLength: 100
+        output_filename:
+          type: string
+          maxLength: 100
+        seconds:
+          type: integer
+          maximum: 30
+          minimum: 1
+          default: 3
+        weight:
+          type: integer
+          maximum: 100
+          minimum: 0
+          default: 1
+        output_type:
+          allOf:
+          - $ref: '#/components/schemas/OutputTypeEnum'
+          default: 1
+        abs_error:
+          type: number
+          format: double
+          nullable: true
+        show_input:
+          type: boolean
+          default: false
+        show_expected_output:
+          type: boolean
+          default: false
+        show_user_output:
+          type: boolean
+          default: false
+    CaseListData:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        test_group:
+          type: string
+          nullable: true
+          readOnly: true
+        weight:
+          type: integer
+          readOnly: true
+        input_type:
+          type: integer
+          maximum: 2147483647
+          minimum: -2147483648
+        input_filename:
+          type: string
+          nullable: true
+          readOnly: true
+        output_type:
+          type: integer
+          maximum: 2147483647
+          minimum: -2147483648
+        output_filename:
+          type: string
+          nullable: true
+          readOnly: true
+        abs_error:
+          type: number
+          format: double
+          nullable: true
+        cputime:
+          type: integer
+          maximum: 2147483647
+          minimum: -2147483648
+        maxmemsize:
+          type: integer
+          maximum: 2147483647
+          minimum: -2147483648
+        stacksize:
+          type: integer
+          maximum: 2147483647
+          minimum: -2147483648
+        file_size:
+          type: integer
+          maximum: 2147483647
+          minimum: -2147483648
+        show_input:
+          type: boolean
+          nullable: true
+        show_expected_output:
+          type: boolean
+          nullable: true
+        show_user_output:
+          type: boolean
+          nullable: true
+      required:
+      - cputime
+      - file_size
+      - id
+      - input_filename
+      - input_type
+      - maxmemsize
+      - output_filename
+      - output_type
+      - stacksize
+      - test_group
+      - weight
+    CliAuthorizeData:
+      type: object
+      properties:
+        code:
+          type: string
+        expires_in:
+          type: integer
+        redirect_uri:
+          type: string
+        scopes:
+          type: array
+          items:
+            type: string
+      required:
+      - code
+      - expires_in
+      - redirect_uri
+      - scopes
+    CliAuthorizeInput:
+      type: object
+      properties:
+        code_challenge:
+          type: string
+          maxLength: 128
+          minLength: 43
+        code_challenge_method:
+          allOf:
+          - $ref: '#/components/schemas/CodeChallengeMethodEnum'
+          default: S256
+        redirect_uri:
+          type: string
+          maxLength: 255
+        label:
+          type: string
+          default: CLI
+          maxLength: 120
+        scopes:
+          type: array
+          items:
+            type: string
+            maxLength: 32
+      required:
+      - code_challenge
+      - redirect_uri
+    CliTokenExchangeData:
+      type: object
+      properties:
+        token:
+          type: string
+        token_id:
+          type: integer
+        prefix:
+          type: string
+        email:
+          type: string
+          format: email
+        scopes:
+          type: array
+          items:
+            type: string
+        expires_at:
+          type: string
+          format: date-time
+      required:
+      - email
+      - expires_at
+      - prefix
+      - scopes
+      - token
+      - token_id
+    CliTokenExchangeInput:
+      type: object
+      properties:
+        code:
+          type: string
+          maxLength: 256
+          minLength: 16
+        code_verifier:
+          type: string
+          maxLength: 128
+          minLength: 43
+        redirect_uri:
+          type: string
+          maxLength: 255
+      required:
+      - code
+      - code_verifier
+      - redirect_uri
+    CodeChallengeMethodEnum:
+      enum:
+      - S256
+      type: string
+      description: '* `S256` - S256'
+    CommentData:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        author_email:
+          type: string
+          format: email
+          maxLength: 254
+        text:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - author_email
+      - created_at
+      - id
+      - text
+    CommentInput:
+      type: object
+      properties:
+        text:
+          type: string
+          maxLength: 10000
+      required:
+      - text
+    ConfigurationIssueData:
+      type: object
+      properties:
+        case_id:
+          type: integer
+        message:
+          type: string
+      required:
+      - case_id
+      - message
+    CourseData:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        code:
+          type: string
+          maxLength: 16
+        title:
+          type: string
+          maxLength: 255
+        university_id:
+          type: integer
+          maximum: 2147483647
+          minimum: -2147483648
+      required:
+      - code
+      - id
+      - title
+      - university_id
+    CsrfToken:
+      type: object
+      properties:
+        csrf_token:
+          type: string
+      required:
+      - csrf_token
+    DeliveryBackendEnum:
+      enum:
+      - smtp
+      - locmem
+      type: string
+      description: |-
+        * `smtp` - smtp
+        * `locmem` - locmem
+    EnrollmentCodeInput:
+      type: object
+      properties:
+        code:
+          type: string
+          maxLength: 10
+      required:
+      - code
+    EnrollmentCodeRotateData:
+      type: object
+      properties:
+        id:
+          type: integer
+        enrollment_code:
+          type: string
+        visible_to_enroll:
+          type: boolean
+      required:
+      - enrollment_code
+      - id
+      - visible_to_enroll
+    EnrollmentCodeRotateInput:
+      type: object
+      properties:
+        open:
+          type: boolean
+    EnrollmentData:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+        role:
+          type: integer
+          maximum: 2
+          minimum: 0
+        banned:
+          type: boolean
+          default: false
+      required:
+      - email
+      - role
+    ExampleData:
+      type: object
+      properties:
+        input:
+          type: string
+        expected_output:
+          type: string
+    ExerciseArchiveData:
+      type: object
+      properties:
+        archived:
+          type: boolean
+      required:
+      - archived
+    ExerciseCopyInput:
+      type: object
+      description: Opening window applied to a copied exercise.
+      properties:
+        open_date:
+          type: string
+          format: date-time
+        deadline:
+          type: string
+          format: date-time
+        show_before_opening:
+          type: boolean
+          default: false
+        source_id:
+          type: integer
+          minimum: 1
+      required:
+      - deadline
+      - open_date
+      - source_id
+    ExerciseData:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        offering_id:
+          type: integer
+          readOnly: true
+        title:
+          type: string
+          maxLength: 255
+        description:
+          type: string
+          nullable: true
+        open_date:
+          type: string
+          format: date-time
+          nullable: true
+        deadline:
+          type: string
+          format: date-time
+        max_submissions:
+          type: integer
+          nullable: true
+          readOnly: true
+      required:
+      - deadline
+      - id
+      - max_submissions
+      - offering_id
+      - title
+    ExerciseDetailData:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        offering_id:
+          type: integer
+          readOnly: true
+        title:
+          type: string
+          maxLength: 255
+        description:
+          type: string
+          nullable: true
+        open_date:
+          type: string
+          format: date-time
+          nullable: true
+        deadline:
+          type: string
+          format: date-time
+        max_submissions:
+          type: integer
+          nullable: true
+          readOnly: true
+        can_view_results:
+          type: boolean
+        can_edit:
+          type: boolean
+        type:
+          type: integer
+          maximum: 2147483647
+          minimum: -2147483648
+        markdown:
+          type: boolean
+          nullable: true
+      required:
+      - can_edit
+      - can_view_results
+      - deadline
+      - id
+      - max_submissions
+      - offering_id
+      - title
+      - type
+    ExerciseInput:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        title:
+          type: string
+          maxLength: 255
+        description:
+          type: string
+          nullable: true
+        type:
+          type: integer
+          maximum: 2147483647
+          minimum: -2147483648
+        open_date:
+          type: string
+          format: date-time
+          nullable: true
+        deadline:
+          type: string
+          format: date-time
+        show_before_opening:
+          type: boolean
+          nullable: true
+        markdown:
+          type: boolean
+          nullable: true
+        public:
+          type: boolean
+          nullable: true
+        allowed_files:
+          type: array
+          items:
+            type: integer
+            writeOnly: true
+          writeOnly: true
+        max_submissions:
+          type: integer
+          maximum: 1000
+          minimum: 1
+          nullable: true
+      required:
+      - allowed_files
+      - deadline
+      - id
+      - title
+      - type
+    ExerciseListData:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        offering_id:
+          type: integer
+          readOnly: true
+        title:
+          type: string
+          maxLength: 255
+        description:
+          type: string
+        open_date:
+          type: string
+          format: date-time
+        deadline:
+          type: string
+          format: date-time
+        state:
+          $ref: '#/components/schemas/StateEnum'
+        revision:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+        published_at:
+          type: string
+          format: date-time
+          nullable: true
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ExerciseListItemData'
+          readOnly: true
+        item_count:
+          type: integer
+          readOnly: true
+      required:
+      - deadline
+      - id
+      - item_count
+      - items
+      - offering_id
+      - open_date
+      - title
+    ExerciseListInput:
+      type: object
+      properties:
+        title:
+          type: string
+          maxLength: 255
+        description:
+          type: string
+        open_date:
+          type: string
+          format: date-time
+        deadline:
+          type: string
+          format: date-time
+      required:
+      - deadline
+      - open_date
+      - title
+    ExerciseListItemData:
+      type: object
+      properties:
+        exercise_id:
+          type: integer
+          readOnly: true
+        title:
+          type: string
+          readOnly: true
+        position:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+        archived:
+          type: boolean
+          readOnly: true
+      required:
+      - archived
+      - exercise_id
+      - position
+      - title
+    ExerciseProgressItemData:
+      type: object
+      properties:
+        exercise_id:
+          type: integer
+        title:
+          type: string
+        deadline:
+          type: string
+          format: date-time
+        attempts:
+          type: integer
+        best_score:
+          type: number
+          format: double
+          nullable: true
+        status:
+          type: string
+      required:
+      - attempts
+      - best_score
+      - deadline
+      - exercise_id
+      - status
+      - title
+    ExerciseSettings:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        title:
+          type: string
+          maxLength: 255
+        description:
+          type: string
+          nullable: true
+        type:
+          type: integer
+          maximum: 2147483647
+          minimum: -2147483648
+        open_date:
+          type: string
+          format: date-time
+          nullable: true
+        deadline:
+          type: string
+          format: date-time
+        show_before_opening:
+          type: boolean
+          nullable: true
+        markdown:
+          type: boolean
+          nullable: true
+        public:
+          type: boolean
+          nullable: true
+        allowed_files:
+          type: array
+          items:
+            type: integer
+          readOnly: true
+        max_submissions:
+          type: integer
+          maximum: 1000
+          minimum: 1
+          nullable: true
+      required:
+      - allowed_files
+      - deadline
+      - id
+      - title
+      - type
+    ExerciseStatistics:
+      type: object
+      properties:
+        total:
+          type: integer
+        open:
+          type: integer
+        archived:
+          type: integer
+      required:
+      - archived
+      - open
+      - total
+    FormatData:
+      type: object
+      properties:
+        extension:
+          type: string
+        max_bytes:
+          type: integer
+      required:
+      - extension
+      - max_bytes
+    GradingExecutionData:
+      type: object
+      properties:
+        executor:
+          type: string
+          maxLength: 16
+        runtime:
+          type: string
+          maxLength: 255
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - executor
+    GroupWeight:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 100
+        weight:
+          type: integer
+          maximum: 100
+          minimum: 0
+      required:
+      - name
+      - weight
+    HealthResponse:
+      type: object
+      properties:
+        status:
+          $ref: '#/components/schemas/HealthResponseStatusEnum'
+      required:
+      - status
+    HealthResponseStatusEnum:
+      enum:
+      - ok
+      type: string
+      description: '* `ok` - ok'
+    InputTypeEnum:
+      enum:
+      - 1
+      - 2
+      type: integer
+      description: |-
+        * `1` - 1
+        * `2` - 2
+    InviteData:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 255
+        name:
+          type: string
+          maxLength: 255
+        type:
+          allOf:
+          - $ref: '#/components/schemas/TypeEnum'
+          default: 2
+        confirmed:
+          type: boolean
+          readOnly: true
+          nullable: true
+        university_id:
+          type: integer
+          maximum: 2147483647
+          minimum: -2147483648
+          nullable: true
+      required:
+      - confirmed
+      - email
+      - name
+    ItemsInput:
+      type: object
+      properties:
+        exercise_ids:
+          type: array
+          items:
+            type: integer
+            minimum: 1
+          maxItems: 500
+        expected_revision:
+          type: integer
+          minimum: 1
+      required:
+      - exercise_ids
+    JobData:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        kind:
+          $ref: '#/components/schemas/TeachingJobKindEnum'
+        status:
+          type: string
+          readOnly: true
+        total:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+        processed:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+        skipped:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+        item_errors: {}
+        error:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        finished_at:
+          type: string
+          format: date-time
+          nullable: true
+        download_url:
+          type: string
+          nullable: true
+          readOnly: true
+        retryable:
+          type: boolean
+          readOnly: true
+      required:
+      - created_at
+      - download_url
+      - id
+      - kind
+      - retryable
+      - status
+    JobDetailData:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        kind:
+          $ref: '#/components/schemas/TeachingJobKindEnum'
+        status:
+          type: string
+          readOnly: true
+        total:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+        processed:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+        skipped:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+        item_errors: {}
+        error:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        finished_at:
+          type: string
+          format: date-time
+          nullable: true
+        download_url:
+          type: string
+          nullable: true
+          readOnly: true
+        retryable:
+          type: boolean
+          readOnly: true
+        skipped_submissions:
+          type: array
+          items:
+            type: integer
+          readOnly: true
+      required:
+      - created_at
+      - download_url
+      - id
+      - kind
+      - retryable
+      - skipped_submissions
+      - status
+    JobInput:
+      type: object
+      properties:
+        kind:
+          $ref: '#/components/schemas/TeachingJobKindEnum'
+      required:
+      - kind
+    LanguageEnum:
+      enum:
+      - c
+      - cpp
+      - py
+      - make
+      - auto
+      type: string
+      description: |-
+        * `c` - C
+        * `cpp` - C++
+        * `py` - Python
+        * `make` - Makefile
+        * `auto` - Detectar linguagem
+    LibraryCopyInput:
+      type: object
+      description: Opening window applied to a copied exercise.
+      properties:
+        open_date:
+          type: string
+          format: date-time
+        deadline:
+          type: string
+          format: date-time
+        show_before_opening:
+          type: boolean
+          default: false
+        offering_id:
+          type: integer
+          minimum: 1
+      required:
+      - deadline
+      - offering_id
+      - open_date
+    LibraryOfferingData:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        course_id:
+          type: integer
+          readOnly: true
+        course:
+          type: string
+          readOnly: true
+        year:
+          type: integer
+          maximum: 2147483647
+          minimum: -2147483648
+        term:
+          type: integer
+          maximum: 2147483647
+          minimum: -2147483648
+        classroom:
+          type: string
+          nullable: true
+          maxLength: 45
+      required:
+      - course
+      - course_id
+      - id
+      - term
+      - year
+    LogStatistics:
+      type: object
+      properties:
+        total:
+          type: integer
+        last_24h:
+          type: integer
+      required:
+      - last_24h
+      - total
+    MailLogData:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        sent_to:
+          type: string
+          nullable: true
+          maxLength: 150
+        subject:
+          type: string
+          nullable: true
+          maxLength: 200
+        sent_date:
+          type: string
+          format: date-time
+          nullable: true
+        opened:
+          type: integer
+          maximum: 2147483647
+          minimum: -2147483648
+          nullable: true
+        first_opened_time:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+      - id
+    MailStatistics:
+      type: object
+      properties:
+        total:
+          type: integer
+        opened:
+          type: integer
+        unopened:
+          type: integer
+      required:
+      - opened
+      - total
+      - unopened
+    NullEnum:
+      enum:
+      - null
+    OfferingData:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        course_id:
+          type: integer
+          readOnly: true
+        year:
+          type: integer
+          maximum: 2147483647
+          minimum: -2147483648
+        term:
+          type: integer
+          maximum: 2147483647
+          minimum: -2147483648
+        classroom:
+          type: string
+          nullable: true
+          maxLength: 45
+      required:
+      - course_id
+      - id
+      - term
+      - year
+    OfferingInput:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        course:
+          type: integer
+        year:
+          type: integer
+          maximum: 2147483647
+          minimum: -2147483648
+        term:
+          type: integer
+          maximum: 2147483647
+          minimum: -2147483648
+        classroom:
+          type: string
+          nullable: true
+          maxLength: 45
+        end_date:
+          type: string
+          format: date
+        visible_to_enroll:
+          type: boolean
+          nullable: true
+        enrollment_code:
+          type: string
+          nullable: true
+          maxLength: 10
+      required:
+      - course
+      - end_date
+      - id
+      - term
+      - year
+    OfferingMailData:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        requested_by:
+          type: string
+          format: email
+          maxLength: 254
+        subject:
+          type: string
+          maxLength: 255
+        message:
+          type: string
+        recipients: {}
+        status:
+          $ref: '#/components/schemas/OfferingMailStatusEnum'
+        delivery_backend:
+          type: string
+          maxLength: 16
+        error:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        sent_at:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+      - created_at
+      - id
+      - message
+      - requested_by
+      - subject
+    OfferingMailInput:
+      type: object
+      properties:
+        subject:
+          type: string
+          maxLength: 200
+        message:
+          type: string
+          maxLength: 100000
+      required:
+      - message
+      - subject
+    OfferingMailOutboxData:
+      type: object
+      properties:
+        smtp_configured:
+          type: boolean
+        delivery_backend:
+          nullable: true
+          oneOf:
+          - $ref: '#/components/schemas/DeliveryBackendEnum'
+          - $ref: '#/components/schemas/NullEnum'
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/OfferingMailData'
+      required:
+      - delivery_backend
+      - items
+      - smtp_configured
+    OfferingMailResultData:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        requested_by:
+          type: string
+          format: email
+          maxLength: 254
+        subject:
+          type: string
+          maxLength: 255
+        message:
+          type: string
+        recipients: {}
+        status:
+          $ref: '#/components/schemas/OfferingMailStatusEnum'
+        delivery_backend:
+          nullable: true
+          oneOf:
+          - $ref: '#/components/schemas/DeliveryBackendEnum'
+          - $ref: '#/components/schemas/NullEnum'
+        error:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        sent_at:
+          type: string
+          format: date-time
+          nullable: true
+        smtp_configured:
+          type: boolean
+        detail:
+          type: string
+      required:
+      - created_at
+      - delivery_backend
+      - detail
+      - id
+      - message
+      - requested_by
+      - smtp_configured
+      - subject
+    OfferingMailStatusEnum:
+      enum:
+      - pending
+      - sent
+      - failed
+      type: string
+      description: |-
+        * `pending` - Pending
+        * `sent` - Sent
+        * `failed` - Failed
+    OfferingProgressData:
+      type: object
+      properties:
+        offering_id:
+          type: integer
+        scope:
+          $ref: '#/components/schemas/OfferingProgressDataScopeEnum'
+        student_count:
+          type: integer
+        exercise_count:
+          type: integer
+        exercises:
+          type: array
+          items:
+            $ref: '#/components/schemas/ExerciseProgressItemData'
+      required:
+      - exercise_count
+      - exercises
+      - offering_id
+      - scope
+      - student_count
+    OfferingProgressDataScopeEnum:
+      enum:
+      - self
+      - class
+      type: string
+      description: |-
+        * `self` - self
+        * `class` - class
+    OfferingSettings:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        course:
+          type: integer
+        year:
+          type: integer
+          maximum: 2147483647
+          minimum: -2147483648
+        term:
+          type: integer
+          maximum: 2147483647
+          minimum: -2147483648
+        classroom:
+          type: string
+          nullable: true
+          maxLength: 45
+        end_date:
+          type: string
+          format: date
+        visible_to_enroll:
+          type: boolean
+          nullable: true
+        enrollment_code:
+          type: string
+          nullable: true
+          maxLength: 10
+        can_edit:
+          type: boolean
+          readOnly: true
+        can_view_enrollments:
+          type: boolean
+          readOnly: true
+        can_delete:
+          type: boolean
+          readOnly: true
+        delete_confirmation:
+          type: string
+          readOnly: true
+        deliveries:
+          type: integer
+          readOnly: true
+      required:
+      - can_delete
+      - can_edit
+      - can_view_enrollments
+      - course
+      - delete_confirmation
+      - deliveries
+      - end_date
+      - id
+      - term
+      - year
+    OfferingStatistics:
+      type: object
+      properties:
+        total:
+          type: integer
+        active:
+          type: integer
+      required:
+      - active
+      - total
+    OutputTypeEnum:
+      enum:
+      - 1
+      - 2
+      - 3
+      - 4
+      type: integer
+      description: |-
+        * `1` - 1
+        * `2` - 2
+        * `3` - 3
+        * `4` - 4
+    PaginatedAuditLogDataList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/AuditLogData'
+    PaginatedMailLogDataList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/MailLogData'
+    PasswordChangeData:
+      type: object
+      properties:
+        current_password:
+          type: string
+          writeOnly: true
+        new_password:
+          type: string
+          writeOnly: true
+      required:
+      - current_password
+      - new_password
+    PasswordChanged:
+      type: object
+      properties:
+        detail:
+          type: string
+      required:
+      - detail
+    PatchedAccountData:
+      type: object
+      properties:
+        email:
+          type: string
+          readOnly: true
+        name:
+          type: string
+          maxLength: 255
+        type:
+          $ref: '#/components/schemas/TypeEnum'
+        confirmed:
+          type: boolean
+          nullable: true
+        university_id:
+          type: integer
+          maximum: 2147483647
+          minimum: -2147483648
+          nullable: true
+    PatchedAlertData:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        type:
+          $ref: '#/components/schemas/AlertTypeEnum'
+        offering_id:
+          type: integer
+          nullable: true
+        recipients:
+          $ref: '#/components/schemas/AlertRecipientsEnum'
+        user_email:
+          type: string
+          readOnly: true
+        valid:
+          type: string
+          format: date
+        title:
+          type: string
+          maxLength: 100
+        message:
+          type: string
+          maxLength: 255
+    PatchedCaseInput:
+      type: object
+      properties:
+        input:
+          type: string
+          maxLength: 100000
+        output:
+          type: string
+          maxLength: 100000
+        input_base64:
+          type: string
+          maxLength: 1333336
+        output_base64:
+          type: string
+          maxLength: 1333336
+        input_type:
+          allOf:
+          - $ref: '#/components/schemas/InputTypeEnum'
+          default: 1
+        input_filename:
+          type: string
+          maxLength: 100
+        output_filename:
+          type: string
+          maxLength: 100
+        seconds:
+          type: integer
+          maximum: 30
+          minimum: 1
+          default: 3
+        weight:
+          type: integer
+          maximum: 100
+          minimum: 0
+          default: 1
+        output_type:
+          allOf:
+          - $ref: '#/components/schemas/OutputTypeEnum'
+          default: 1
+        abs_error:
+          type: number
+          format: double
+          nullable: true
+        show_input:
+          type: boolean
+          default: false
+        show_expected_output:
+          type: boolean
+          default: false
+        show_user_output:
+          type: boolean
+          default: false
+    PatchedCourseData:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        code:
+          type: string
+          maxLength: 16
+        title:
+          type: string
+          maxLength: 255
+        university_id:
+          type: integer
+          maximum: 2147483647
+          minimum: -2147483648
+    PatchedExerciseInput:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        title:
+          type: string
+          maxLength: 255
+        description:
+          type: string
+          nullable: true
+        type:
+          type: integer
+          maximum: 2147483647
+          minimum: -2147483648
+        open_date:
+          type: string
+          format: date-time
+          nullable: true
+        deadline:
+          type: string
+          format: date-time
+        show_before_opening:
+          type: boolean
+          nullable: true
+        markdown:
+          type: boolean
+          nullable: true
+        public:
+          type: boolean
+          nullable: true
+        allowed_files:
+          type: array
+          items:
+            type: integer
+            writeOnly: true
+          writeOnly: true
+        max_submissions:
+          type: integer
+          maximum: 1000
+          minimum: 1
+          nullable: true
+    PatchedExerciseListUpdateInput:
+      type: object
+      properties:
+        title:
+          type: string
+          maxLength: 255
+        description:
+          type: string
+        open_date:
+          type: string
+          format: date-time
+        deadline:
+          type: string
+          format: date-time
+        expected_revision:
+          type: integer
+          minimum: 1
+    PatchedManualGrade:
+      type: object
+      properties:
+        score:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,2}(?:\.\d{0,2})?$
+    PatchedOfferingInput:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        course:
+          type: integer
+        year:
+          type: integer
+          maximum: 2147483647
+          minimum: -2147483648
+        term:
+          type: integer
+          maximum: 2147483647
+          minimum: -2147483648
+        classroom:
+          type: string
+          nullable: true
+          maxLength: 45
+        end_date:
+          type: string
+          format: date
+        visible_to_enroll:
+          type: boolean
+          nullable: true
+        enrollment_code:
+          type: string
+          nullable: true
+          maxLength: 10
+    PatchedProfileUpdate:
+      type: object
+      description: |-
+        Somente nome e identificador são editáveis pelo próprio usuário.
+
+        O e-mail é a chave do cadastro e a instituição é definida pela administração
+        acadêmica; ambos aparecem no GET e são ignorados se enviados no PATCH.
+      properties:
+        name:
+          type: string
+          maxLength: 255
+        identifier:
+          type: string
+          maxLength: 50
+    PatchedQuestionData:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        title:
+          type: string
+          maxLength: 350
+        text:
+          type: string
+        tags:
+          type: string
+          maxLength: 350
+    PatchedTestSuiteWeights:
+      type: object
+      properties:
+        groups:
+          type: array
+          items:
+            $ref: '#/components/schemas/GroupWeight'
+    PatchedTicketUpdateData:
+      type: object
+      properties:
+        type:
+          $ref: '#/components/schemas/TicketTypeEnum'
+        status:
+          $ref: '#/components/schemas/TicketStatusEnum'
+        solved:
+          type: boolean
+          nullable: true
+        priority:
+          $ref: '#/components/schemas/TicketPriorityEnum'
+        message:
+          type: string
+    PatchedUniversityData:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        abbreviation:
+          type: string
+          maxLength: 20
+        name:
+          type: string
+          maxLength: 210
+        student_identifier_text:
+          type: string
+          nullable: true
+          maxLength: 40
+        type:
+          type: integer
+          maximum: 2147483647
+          minimum: -2147483648
+          nullable: true
+        state:
+          type: string
+          nullable: true
+          maxLength: 5
+    ProfileData:
+      type: object
+      properties:
+        name:
+          type: string
+        email:
+          type: string
+          format: email
+        identifier:
+          type: string
+        identifier_label:
+          type: string
+        university:
+          allOf:
+          - $ref: '#/components/schemas/UniversitySummary'
+          nullable: true
+        google_enabled:
+          type: boolean
+      required:
+      - email
+      - google_enabled
+      - identifier
+      - identifier_label
+      - name
+      - university
+    PromptMatchData:
+      type: object
+      properties:
+        scope:
+          $ref: '#/components/schemas/PromptMatchDataScopeEnum'
+        rule:
+          $ref: '#/components/schemas/RuleEnum'
+        matches:
+          type: integer
+      required:
+      - matches
+      - rule
+      - scope
+    PromptMatchDataScopeEnum:
+      enum:
+      - source
+      type: string
+      description: '* `source` - source'
+    PromptReviewData:
+      type: object
+      properties:
+        enabled:
+          type: boolean
+          default: false
+        patterns:
+          type: array
+          items:
+            type: string
+            maxLength: 200
+          maxItems: 20
+    PromptReviewResult:
+      type: object
+      properties:
+        alerts:
+          type: array
+          items:
+            $ref: '#/components/schemas/PromptMatchData'
+        partial:
+          type: boolean
+      required:
+      - alerts
+      - partial
+    PublicExerciseData:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        title:
+          type: string
+          maxLength: 255
+        description:
+          type: string
+          nullable: true
+        markdown:
+          type: boolean
+          nullable: true
+        source_offering:
+          allOf:
+          - $ref: '#/components/schemas/LibraryOfferingData'
+          readOnly: true
+        formats:
+          type: array
+          items:
+            $ref: '#/components/schemas/AllowedFormatData'
+          readOnly: true
+        case_count:
+          type: integer
+          readOnly: true
+        can_copy:
+          type: boolean
+          readOnly: true
+      required:
+      - can_copy
+      - case_count
+      - formats
+      - id
+      - source_offering
+      - title
+    PublishInput:
+      type: object
+      properties:
+        expected_revision:
+          type: integer
+          minimum: 1
+    PublishPlanCreateInput:
+      type: object
+      properties:
+        expected_revision:
+          type: integer
+          minimum: 1
+    QuestionData:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        title:
+          type: string
+          maxLength: 350
+        text:
+          type: string
+        tags:
+          type: string
+          maxLength: 350
+      required:
+      - id
+      - tags
+      - text
+      - title
+    RecentSubmissionData:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        user_email_id:
+          type: string
+          readOnly: true
+        exercise_id:
+          type: integer
+          readOnly: true
+        exercise_title:
+          type: string
+          readOnly: true
+        offering_id:
+          type: integer
+          readOnly: true
+        status:
+          type: integer
+          maximum: 2147483647
+          minimum: -2147483648
+        score:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          nullable: true
+        commit_time:
+          type: string
+          format: date-time
+      required:
+      - commit_time
+      - exercise_id
+      - exercise_title
+      - id
+      - offering_id
+      - status
+      - user_email_id
+    RecoveryData:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+      required:
+      - email
+    ReferencePreflightData:
+      type: object
+      properties:
+        total_cases:
+          type: integer
+        checked_cases:
+          type: integer
+        issues:
+          type: array
+          items:
+            $ref: '#/components/schemas/ConfigurationIssueData'
+        project:
+          allOf:
+          - $ref: '#/components/schemas/ZipInspectionData'
+          nullable: true
+      required:
+      - checked_cases
+      - issues
+      - project
+      - total_cases
+    ReferenceRunData:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        status:
+          $ref: '#/components/schemas/ReferenceRunDataStatusEnum'
+        filename:
+          type: string
+          maxLength: 255
+        language:
+          type: string
+          maxLength: 16
+        entry_point:
+          type: string
+          maxLength: 255
+        total_cases:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+        checked_cases:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+        correct_cases:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+        score:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          nullable: true
+        expected_score:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+        issues: {}
+        results: {}
+        error:
+          type: string
+        cancel_requested:
+          type: boolean
+        can_cancel:
+          type: boolean
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        started_at:
+          type: string
+          format: date-time
+          nullable: true
+        finished_at:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+      - can_cancel
+      - created_at
+      - filename
+      - id
+    ReferenceRunDataStatusEnum:
+      enum:
+      - queued
+      - running
+      - succeeded
+      - failed
+      - cancelled
+      type: string
+      description: |-
+        * `queued` - Queued
+        * `running` - Running
+        * `succeeded` - Succeeded
+        * `failed` - Failed
+        * `cancelled` - Cancelled
+    ReferenceRunInput:
+      type: object
+      properties:
+        file:
+          type: string
+          format: uri
+      required:
+      - file
+    RuleEnum:
+      enum:
+      - literal
+      type: string
+      description: '* `literal` - literal'
+    SessionConfig:
+      type: object
+      description: 'Bootstrap da tela pública: token CSRF e se o login Google está
+        ativo.'
+      properties:
+        csrf_token:
+          type: string
+        google_enabled:
+          type: boolean
+      required:
+      - csrf_token
+      - google_enabled
+    SignInData:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          writeOnly: true
+      required:
+      - email
+      - password
+    StateEnum:
+      enum:
+      - draft
+      - published
+      type: string
+      description: |-
+        * `draft` - Rascunho
+        * `published` - Publicada
+    StatisticsData:
+      type: object
+      properties:
+        generated_at:
+          type: string
+          format: date-time
+        users:
+          $ref: '#/components/schemas/UserStatistics'
+        offerings:
+          $ref: '#/components/schemas/OfferingStatistics'
+        exercises:
+          $ref: '#/components/schemas/ExerciseStatistics'
+        submissions:
+          $ref: '#/components/schemas/SubmissionStatistics'
+        logs:
+          $ref: '#/components/schemas/LogStatistics'
+        mail:
+          $ref: '#/components/schemas/MailStatistics'
+      required:
+      - exercises
+      - generated_at
+      - logs
+      - mail
+      - offerings
+      - submissions
+      - users
+    StatusCount:
+      type: object
+      properties:
+        status:
+          type: integer
+        count:
+          type: integer
+      required:
+      - count
+      - status
+    StudentViewData:
+      type: object
+      properties:
+        exercise:
+          allOf:
+          - $ref: '#/components/schemas/ExerciseData'
+          nullable: true
+        open_date:
+          type: string
+          format: date-time
+          nullable: true
+        deadline:
+          type: string
+          format: date-time
+        markdown:
+          type: boolean
+        visible:
+          type: boolean
+        can_submit:
+          type: boolean
+        max_submissions:
+          type: integer
+          nullable: true
+        submissions_used:
+          type: integer
+        submissions_remaining:
+          type: integer
+          nullable: true
+        formats:
+          type: array
+          items:
+            $ref: '#/components/schemas/FormatData'
+        examples:
+          type: array
+          items:
+            $ref: '#/components/schemas/ExampleData'
+        auxiliary:
+          type: array
+          items:
+            $ref: '#/components/schemas/AuxiliaryFileData'
+      required:
+      - auxiliary
+      - can_submit
+      - deadline
+      - examples
+      - exercise
+      - formats
+      - markdown
+      - max_submissions
+      - open_date
+      - submissions_remaining
+      - submissions_used
+      - visible
+    SubmissionData:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        exercise_id:
+          type: integer
+          readOnly: true
+        status:
+          type: integer
+          maximum: 2147483647
+          minimum: -2147483648
+        score:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          nullable: true
+        corrects:
+          type: integer
+          maximum: 2147483647
+          minimum: -2147483648
+          nullable: true
+        commit_time:
+          type: string
+          format: date-time
+      required:
+      - commit_time
+      - exercise_id
+      - id
+      - status
+    SubmissionDetailData:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        exercise_id:
+          type: integer
+          readOnly: true
+        status:
+          type: integer
+          maximum: 2147483647
+          minimum: -2147483648
+        score:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          nullable: true
+        corrects:
+          type: integer
+          maximum: 2147483647
+          minimum: -2147483648
+          nullable: true
+        commit_time:
+          type: string
+          format: date-time
+        diagnostic:
+          type: string
+          nullable: true
+          readOnly: true
+        diagnostic_detail:
+          type: string
+          nullable: true
+          readOnly: true
+        execution:
+          allOf:
+          - $ref: '#/components/schemas/GradingExecutionData'
+          nullable: true
+          readOnly: true
+      required:
+      - commit_time
+      - diagnostic
+      - diagnostic_detail
+      - execution
+      - exercise_id
+      - id
+      - status
+    SubmissionStatistics:
+      type: object
+      properties:
+        total:
+          type: integer
+        last_24h:
+          type: integer
+        last_7d:
+          type: integer
+        by_status:
+          type: array
+          items:
+            $ref: '#/components/schemas/StatusCount'
+        recent:
+          type: array
+          items:
+            $ref: '#/components/schemas/RecentSubmissionData'
+      required:
+      - by_status
+      - last_24h
+      - last_7d
+      - recent
+      - total
+    TeachingCatalogData:
+      type: object
+      properties:
+        universities:
+          type: array
+          items:
+            $ref: '#/components/schemas/UniversityData'
+        courses:
+          type: array
+          items:
+            $ref: '#/components/schemas/CourseData'
+      required:
+      - courses
+      - universities
+    TeachingJobKindEnum:
+      enum:
+      - regrade
+      - export
+      - import
+      type: string
+      description: |-
+        * `regrade` - Regrade
+        * `export` - Export
+        * `import` - Import
+    TeachingProfileData:
+      type: object
+      properties:
+        can_create_offerings:
+          type: boolean
+        is_admin:
+          type: boolean
+        email:
+          type: string
+          format: email
+      required:
+      - can_create_offerings
+      - email
+      - is_admin
+    TeachingSubmissionData:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        user_email_id:
+          type: string
+          readOnly: true
+        status:
+          type: integer
+          maximum: 2147483647
+          minimum: -2147483648
+        score:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          nullable: true
+        commit_time:
+          type: string
+          format: date-time
+      required:
+      - commit_time
+      - id
+      - status
+      - user_email_id
+    TestGroupData:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 100
+        weight:
+          type: integer
+          maximum: 100
+          minimum: 0
+        case_id:
+          type: integer
+        tests:
+          type: integer
+      required:
+      - case_id
+      - name
+      - tests
+      - weight
+    TestSuiteData:
+      type: object
+      properties:
+        groups:
+          type: array
+          items:
+            $ref: '#/components/schemas/TestGroupData'
+        ignored:
+          type: array
+          items:
+            type: string
+      required:
+      - groups
+      - ignored
+    TestSuiteUpload:
+      type: object
+      properties:
+        file:
+          type: string
+          format: uri
+      required:
+      - file
+    TicketCreateData:
+      type: object
+      properties:
+        type:
+          $ref: '#/components/schemas/TicketTypeEnum'
+        priority:
+          allOf:
+          - $ref: '#/components/schemas/TicketPriorityEnum'
+          default: 2
+        message:
+          type: string
+      required:
+      - message
+      - type
+    TicketData:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        users_email:
+          type: string
+          readOnly: true
+        datetime:
+          type: string
+          format: date-time
+          readOnly: true
+        type:
+          type: integer
+          readOnly: true
+        type_name:
+          type: string
+          readOnly: true
+        status:
+          type: integer
+          readOnly: true
+        status_name:
+          type: string
+          readOnly: true
+        solved:
+          type: boolean
+          readOnly: true
+          nullable: true
+        priority:
+          type: integer
+          readOnly: true
+        priority_name:
+          type: string
+          readOnly: true
+        message:
+          type: string
+          readOnly: true
+      required:
+      - datetime
+      - id
+      - message
+      - priority
+      - priority_name
+      - solved
+      - status
+      - status_name
+      - type
+      - type_name
+      - users_email
+    TicketPriorityEnum:
+      enum:
+      - 0
+      - 1
+      - 2
+      - 3
+      - 4
+      type: integer
+      description: |-
+        * `0` - Muito alta
+        * `1` - Alta
+        * `2` - Normal
+        * `3` - Baixa
+        * `4` - Muito baixa
+    TicketStatusEnum:
+      enum:
+      - 0
+      - 1
+      type: integer
+      description: |-
+        * `0` - Aberto
+        * `1` - Fechado
+    TicketTypeEnum:
+      enum:
+      - 0
+      - 1
+      - 2
+      - 3
+      type: integer
+      description: |-
+        * `0` - Bug
+        * `1` - Problema
+        * `2` - Sugestão
+        * `3` - Pedido
+    TypeEnum:
+      enum:
+      - 0
+      - 1
+      - 2
+      - 3
+      - 4
+      type: integer
+      description: |-
+        * `0` - 0
+        * `1` - 1
+        * `2` - 2
+        * `3` - 3
+        * `4` - 4
+    UniversityData:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        abbreviation:
+          type: string
+          maxLength: 20
+        name:
+          type: string
+          maxLength: 210
+        student_identifier_text:
+          type: string
+          nullable: true
+          maxLength: 40
+        type:
+          type: integer
+          maximum: 2147483647
+          minimum: -2147483648
+          nullable: true
+        state:
+          type: string
+          nullable: true
+          maxLength: 5
+      required:
+      - abbreviation
+      - id
+      - name
+    UniversitySummary:
+      type: object
+      properties:
+        id:
+          type: integer
+        abbreviation:
+          type: string
+        name:
+          type: string
+        student_identifier_text:
+          type: string
+          nullable: true
+      required:
+      - abbreviation
+      - id
+      - name
+      - student_identifier_text
+    UploadData:
+      type: object
+      properties:
+        file:
+          type: string
+          format: uri
+        attempt:
+          type: string
+          format: uuid
+      required:
+      - attempt
+      - file
+    UserOutputStateEnum:
+      type: string
+      enum:
+      - available
+      - binary
+      - not_stored
+      - unavailable
+      - withheld
+    UserStatistics:
+      type: object
+      properties:
+        total:
+          type: integer
+        confirmed:
+          type: integer
+        administrators:
+          type: integer
+        by_type:
+          type: array
+          items:
+            $ref: '#/components/schemas/UserTypeCount'
+      required:
+      - administrators
+      - by_type
+      - confirmed
+      - total
+    UserTypeCount:
+      type: object
+      properties:
+        type:
+          type: integer
+        count:
+          type: integer
+      required:
+      - count
+      - type
+    ZipFileData:
+      type: object
+      properties:
+        path:
+          type: string
+        size:
+          type: integer
+      required:
+      - path
+      - size
+    ZipInspectInput:
+      type: object
+      properties:
+        file:
+          type: string
+          format: uri
+      required:
+      - file
+    ZipInspectionData:
+      type: object
+      properties:
+        root:
+          type: string
+        files:
+          type: array
+          items:
+            $ref: '#/components/schemas/ZipFileData'
+        sources:
+          type: array
+          items:
+            type: string
+      required:
+      - files
+      - root
+      - sources
+    ZipProfileData:
+      type: object
+      properties:
+        language:
+          $ref: '#/components/schemas/LanguageEnum'
+        entry_point:
+          type: string
+          maxLength: 255
+      required:
+      - language
+  securitySchemes:
+    bearerTokenAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: rc_token
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: sessionid

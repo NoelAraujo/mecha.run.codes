@@ -1,0 +1,38 @@
+# Ambientes, segredos e credenciais locais
+.env
+.env.*
+!.env.example
+!deploy/pilot.env.example
+!guides/deployment/compose-single/.env.example
+*.pem
+*.key
+*.p12
+senhas_temporarias.md
+
+# Python / caches / ambientes virtuais
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+*.egg-info/
+.coverage
+htmlcov/
+
+# Node / frontend
+node_modules/
+mockup-novo-site/dist/*.map
+
+# Arquivos temporários, locks de execução e logs
+*.log
+*.tmp
+*.swp
+*.swo
+*~
+.DS_Store
+compiler-engine/src/compiler.lock
+storage/
+work/

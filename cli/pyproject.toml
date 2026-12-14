@@ -1,0 +1,12 @@
+[project]
+name = "runcodes-cli"
+version = "0.2.0"
+description = "CLI e servidor MCP local para as operações de professor do run.codes."
+requires-python = ">=3.11"
+dependencies = []
+
+[project.scripts]
+runcodes = "runcodes_cli.main:main"
+
+[tool.setuptools]
+packages = ["runcodes_cli"]

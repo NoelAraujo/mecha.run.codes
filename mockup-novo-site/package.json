@@ -1,0 +1,25 @@
+{
+  "name": "mecha-run-codes-site",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Front-end do mecha.run.codes (estilo KDE Breeze), conectado à API Django.",
+  "type": "module",
+  "scripts": {
+    "build": "esbuild src/main.ts --bundle --format=iife --target=es2020 --sourcemap --outfile=dist/app.js",
+    "watch": "esbuild src/main.ts --bundle --format=iife --target=es2020 --sourcemap --outfile=dist/app.js --watch",
+    "check": "tsc --noEmit",
+    "serve": "python3 -m http.server 8080",
+    "test:zip": "node --experimental-strip-types tests/case-test-zip.test.ts",
+    "test:case-files": "node --experimental-strip-types tests/case-files.test.ts",
+    "test:ctest-suite": "node --experimental-strip-types tests/ctest-suite.test.ts",
+    "test:test-groups": "node --experimental-strip-types tests/test-suite.test.ts",
+    "test:diff": "node --experimental-strip-types tests/output-diff.test.ts",
+    "test:limits": "node --experimental-strip-types tests/submission-limits.test.ts",
+    "test:loader": "node --experimental-strip-types tests/section-loader.test.ts",
+    "test:visibility": "node --experimental-strip-types tests/case-visibility.test.ts"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0",
+    "typescript": "^5.6.0"
+  }
+}

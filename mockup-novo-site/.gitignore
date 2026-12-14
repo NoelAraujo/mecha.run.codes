@@ -1,0 +1,5 @@
+node_modules/
+
+# Artefatos locais da prévia unkernel
+/dist/unkernel/
+/dist/.unkernel-staging-*/

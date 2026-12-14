@@ -1,0 +1,3 @@
+Recebemos um pedido de alteração de senha no mecha.run.codes.
+
+{{ protocol }}://{{ domain }}{% url 'reset-password' %}?uid={{ uid }}&token={{ token }}

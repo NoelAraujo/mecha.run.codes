@@ -1,0 +1,146 @@
+// Cliente tipado da administração acadêmica.
+// Contratos conferidos em backend/apps/core/administration.py,
+// backend/apps/core/teaching.py e backend/config/urls.py. Nenhum endpoint é inventado aqui:
+// contas (GET/PATCH), atividade (GET) e instituições/disciplinas (GET/POST/PATCH).
+import { api } from './real-data';
+
+/** Conta devolvida por GET/PATCH /administration/accounts (AccountData). */
+export interface ContaAdmin {
+  email: string;
+  name: string;
+  type: number;
+  confirmed: boolean;
+  university_id: number | null;
+}
+
+/** Campos editáveis de uma conta; `email` é somente leitura na API. */
+export interface ContaAtualizacao {
+  name?: string;
+  type?: number;
+  confirmed?: boolean;
+  university_id?: number | null;
+}
+
+/** Entrega devolvida por GET /administration/activity (ActivityData). */
+export interface AtividadeAdmin {
+  id: number;
+  exercise_id: number;
+  user_email_id: string;
+  status: number;
+  score: string | null;
+  commit_time: string;
+}
+
+/** Instituição devolvida por /administration/universities (UniversityData). */
+export interface InstituicaoAdmin {
+  id: number;
+  abbreviation: string;
+  name: string;
+  student_identifier_text: string | null;
+  type: number | null;
+  state: string | null;
+}
+
+export type InstituicaoEntrada = Omit<InstituicaoAdmin, 'id'>;
+
+/** Disciplina/curso devolvida por /administration/courses (CourseData). */
+export interface DisciplinaAdmin {
+  id: number;
+  code: string;
+  title: string;
+  university_id: number;
+}
+
+export type DisciplinaEntrada = Omit<DisciplinaAdmin, 'id'>;
+
+/** Níveis globais de users.type, conforme deploy/verification/legacy-contract.md. */
+export const PAPEIS: [number, string][] = [
+  [0, 'Aluno'],
+  [1, 'Assistente global (sem uso)'],
+  [2, 'Professor'],
+  [3, 'Administrador'],
+  [4, 'Desenvolvedor'],
+];
+
+export const rotuloPapel = (type: number): string =>
+  PAPEIS.find(([valor]) => valor === type)?.[1] ?? `Papel ${type}`;
+
+/** Etapa derivada do status legado de commits, como no restante do site. */
+export function etapaDaEntrega(status: number): { texto: string; tom: 'ok' | 'warn' | 'info' } {
+  if (status === 0 || status === 11) return { texto: 'Na fila', tom: 'warn' };
+  if (status === 1) return { texto: 'Compilando', tom: 'info' };
+  if (status === 2 || status === 3 || status === 10) return { texto: 'Executando', tom: 'info' };
+  return { texto: 'Finalizada', tom: 'ok' };
+}
+
+interface ErroComStatus {
+  status?: unknown;
+}
+
+/**
+ * Mensagem para a tela. Os detalhes de 401/403/404 saem da API em inglês,
+ * então esses três casos recebem texto próprio; validações do backend já vêm em português.
+ */
+export function mensagemDaApi(erro: unknown, padrao: string): string {
+  const status = typeof erro === 'object' && erro !== null && 'status' in erro
+    ? Number((erro as ErroComStatus).status ?? 0)
+    : 0;
+  if (status === 401) return 'A sessão expirou. Entre novamente para continuar.';
+  if (status === 403) return 'Sua conta não tem permissão de administração nesta instalação.';
+  if (status === 404) return 'O registro não foi encontrado. Ele pode ter sido removido.';
+  const texto = erro instanceof Error ? erro.message.trim() : '';
+  return texto && texto !== 'Failed to fetch' ? texto : padrao;
+}
+
+export async function listarContas(busca = ''): Promise<ContaAdmin[]> {
+  const termo = busca.trim();
+  const parametros = termo ? `?search=${encodeURIComponent(termo)}` : '';
+  return await api(`/administration/accounts${parametros}`) as ContaAdmin[];
+}
+
+export async function atualizarConta(email: string, dados: ContaAtualizacao): Promise<ContaAdmin> {
+  return await api(`/administration/accounts/${encodeURIComponent(email)}`, {
+    method: 'PATCH',
+    body: JSON.stringify(dados),
+  }) as ContaAdmin;
+}
+
+export async function listarAtividade(): Promise<AtividadeAdmin[]> {
+  return await api('/administration/activity') as AtividadeAdmin[];
+}
+
+export async function listarInstituicoes(): Promise<InstituicaoAdmin[]> {
+  return await api('/administration/universities') as InstituicaoAdmin[];
+}
+
+export async function criarInstituicao(dados: InstituicaoEntrada): Promise<InstituicaoAdmin> {
+  return await api('/administration/universities', {
+    method: 'POST',
+    body: JSON.stringify(dados),
+  }) as InstituicaoAdmin;
+}
+
+export async function atualizarInstituicao(id: number, dados: Partial<InstituicaoEntrada>): Promise<InstituicaoAdmin> {
+  return await api(`/administration/universities/${id}`, {
+    method: 'PATCH',
+    body: JSON.stringify(dados),
+  }) as InstituicaoAdmin;
+}
+
+export async function listarDisciplinas(): Promise<DisciplinaAdmin[]> {
+  return await api('/administration/courses') as DisciplinaAdmin[];
+}
+
+export async function criarDisciplina(dados: DisciplinaEntrada): Promise<DisciplinaAdmin> {
+  return await api('/administration/courses', {
+    method: 'POST',
+    body: JSON.stringify(dados),
+  }) as DisciplinaAdmin;
+}
+
+export async function atualizarDisciplina(id: number, dados: Partial<DisciplinaEntrada>): Promise<DisciplinaAdmin> {
+  return await api(`/administration/courses/${id}`, {
+    method: 'PATCH',
+    body: JSON.stringify(dados),
+  }) as DisciplinaAdmin;
+}

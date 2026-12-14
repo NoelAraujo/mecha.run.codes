@@ -1,0 +1,43 @@
+groups:
+  - name: runcodes-disk
+    rules:
+      - alert: RunCodesWorkspaceDiskLow
+        expr: |
+          node_filesystem_avail_bytes{mountpoint="/work"} 
+            / node_filesystem_size_bytes{mountpoint="/work"} < 0.15
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "O volume de trabalho da correção está abaixo de 15%"
+          description: "Confira o volume das tentativas, a fila e os diretórios de execução antes que a correção pare de gravar."
+
+      - alert: RunCodesWorkspaceInodesLow
+        expr: |
+          node_filesystem_files_free{mountpoint="/work"}
+            / node_filesystem_files{mountpoint="/work"} < 0.10
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "O volume de trabalho da correção está com menos de 10% dos inodes"
+          description: "Remova diretórios de tentativas antigas sem reserva e verifique programas que criam muitos arquivos."
+
+      - alert: RunCodesWorkspaceFillingFast
+        expr: |
+          predict_linear(node_filesystem_avail_bytes{mountpoint="/work"}[6h], 24 * 3600) < 0
+        for: 30m
+        labels:
+          severity: warning
+        annotations:
+          summary: "O volume de trabalho deve encher nas próximas 24 horas"
+          description: "Ação preventiva: liberar espaço, revisar retenção e verificar a fila de correção."
+
+      - alert: RunCodesGradingQueueOld
+        expr: runcodes_grading_oldest_pending_seconds > 300
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Há entregas pendentes há mais de 5 minutos"
+          description: "Confira o worker, o Docker/socket do executor e a idade da fila."

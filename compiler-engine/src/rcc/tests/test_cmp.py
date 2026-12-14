@@ -1,0 +1,100 @@
+import unittest
+from io import StringIO
+
+import rcc.cmp
+
+test_a = """hello, world"""
+test_b = """
+	Hello, world
+"""
+test_c = """hello, world\r\t"""
+test_d = """\tone two three four"""
+test_e = """one two three four
+five six seven
+
+eight nine ten
+"""
+test_f = """1.0 1.2 1.3
+2.0
+3.0
+"""
+test_g = """1.0 1.3 1.2
+1.5
+2.5
+"""
+
+
+class TestCmp(unittest.TestCase):
+    def test_text_cmp_identical(self):
+        file1 = StringIO(test_a)
+        file2 = StringIO(test_a)
+        self.assertTrue(rcc.cmp.text_cmp(file1, file2))
+
+    def test_text_cmp_empty_file(self):
+        file1 = StringIO(test_a)
+        file2 = StringIO()
+        self.assertFalse(rcc.cmp.text_cmp(file1, file2))
+
+    def test_text_cmp_equal(self):
+        file1 = StringIO(test_a)
+        file2 = StringIO(test_c)
+        self.assertTrue(rcc.cmp.text_cmp(file1, file2))
+
+    def test_text_cmp_different(self):
+        file1 = StringIO(test_a)
+        file2 = StringIO(test_b)
+        self.assertFalse(rcc.cmp.text_cmp(file1, file2))
+
+    def test_text_cmp2_identical(self):
+        file1 = StringIO(test_a)
+        file2 = StringIO(test_a)
+        self.assertTrue(rcc.cmp.text_cmp2(file1, file2))
+
+    def test_text_cmp2_empty_file(self):
+        file1 = StringIO(test_a)
+        file2 = StringIO()
+        self.assertFalse(rcc.cmp.text_cmp2(file1, file2))
+
+    def test_text_cmp2_equal(self):
+        file1 = StringIO(test_a)
+        file2 = StringIO(test_c)
+        self.assertTrue(rcc.cmp.text_cmp2(file1, file2))
+
+    def test_text_cmp2_almost_equal(self):
+        file1 = StringIO(test_a)
+        file2 = StringIO(test_b)
+        self.assertTrue(rcc.cmp.text_cmp2(file1, file2))
+
+    def test_text_cmp2_different(self):
+        file1 = StringIO(test_d)
+        file2 = StringIO(test_e)
+        self.assertFalse(rcc.cmp.text_cmp2(file1, file2))
+
+    def test_text_number_cmp_identical(self):
+        file1 = StringIO(test_f)
+        file2 = StringIO(test_f)
+        self.assertTrue(rcc.cmp.number_cmp(file1, file2, 0.0))
+
+    def test_text_number_cmp_empty_file(self):
+        file1 = StringIO(test_f)
+        file2 = StringIO()
+        self.assertFalse(rcc.cmp.number_cmp(file1, file2, 0.0))
+
+    def test_text_number_cmp_equal(self):
+        file1 = StringIO(test_f)
+        file2 = StringIO(test_g)
+        self.assertTrue(rcc.cmp.number_cmp(file1, file2, 0.5))
+
+    def test_text_number_cmp_different(self):
+        file1 = StringIO(test_f)
+        file2 = StringIO(test_g)
+        self.assertFalse(rcc.cmp.number_cmp(file1, file2, 1e-3))
+
+    def test_number_cmp_requires_finite_tolerance(self):
+        with self.assertRaises(ValueError):
+            rcc.cmp.number_cmp(StringIO("1.25"), StringIO("1.75"), float("inf"))
+
+    def test_number_cmp_preserves_finite_exponent_and_labels(self):
+        expected = StringIO("result: 1.25e1\n")
+        actual = StringIO("result: 12.75\n")
+        self.assertTrue(rcc.cmp.number_cmp(expected, actual, 0.25))

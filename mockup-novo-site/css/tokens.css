@@ -1,0 +1,71 @@
+/* Tokens do tema "Breeze" (claro e escuro). Tudo que muda de cor passa por aqui. */
+:root {
+  --font: 'Noto Sans', 'Open Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --mono: 'Noto Sans Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  --fs: 13px;
+  --fs-sm: 12px;
+  --fs-lg: 15px;
+  --fs-xl: 22px;
+  --radius: 5px;
+  --radius-sm: 3px;
+  --gu: 18px;          /* gridUnit do Kirigami */
+  --sp-1: 6px;         /* smallSpacing */
+  --sp-2: 12px;        /* mediumSpacing */
+  --sp-3: 18px;        /* largeSpacing */
+  --control-h: 32px;
+  --touch-h: 44px;
+
+  --bg-window: #EFF0F1;
+  --bg-view: #FFFFFF;
+  --bg-alt: #F7F7F7;
+  --bg-header: #DEE0E2;
+  --bg-button: #FCFCFC;
+  --bg-hover: rgba(35, 38, 41, 0.07);
+  --border: #BDC3C7;
+  --border-strong: #7A858C;
+  --border-soft: #E3E5E7;
+  --text: #232629;
+  --text-muted: #5B6670;
+  --accent: #3DAEE9;
+  --on-accent: #0B2A3C;
+  --primary-bg: #1D6FA5;
+  --primary-fg: #FFFFFF;
+  --link: #1D6FA5;
+
+  --ok: #27AE60;  --ok-text: #14683F;  --ok-bg: #D5F0DE;
+  --err: #DA4453; --err-text: #A12633; --err-bg: #FBE4E7;
+  --warn: #F67400; --warn-text: #8A5300; --warn-bg: #FDEFD6;
+  --info: #3DAEE9; --info-text: #1D6FA5; --info-bg: #E4F3FB;
+
+  --shadow: 0 8px 24px rgba(0, 0, 0, 0.22), 0 1px 4px rgba(0, 0, 0, 0.18);
+  --titlebar: rgba(222, 224, 226, 0.88);
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  --bg-window: #31363B;
+  --bg-view: #1B1E20;
+  --bg-alt: #232629;
+  --bg-header: #2A2E32;
+  --bg-button: #31363B;
+  --bg-hover: rgba(239, 240, 241, 0.09);
+  --border: #4D5459;
+  --border-strong: #8B959D;
+  --border-soft: #2E3337;
+  --text: #EFF0F1;
+  --text-muted: #A5AEB6;
+  --accent: #3DAEE9;
+  --on-accent: #0B2A3C;
+  --primary-bg: #3DAEE9;
+  --primary-fg: #0B2A3C;
+  --link: #5BC0F0;
+
+  --ok: #27AE60;  --ok-text: #4CD37B;  --ok-bg: #16372A;
+  --err: #DA4453; --err-text: #FF8793; --err-bg: #3D1F25;
+  --warn: #F67400; --warn-text: #FFB454; --warn-bg: #3D2F14;
+  --info: #3DAEE9; --info-text: #6FC8F2; --info-bg: #17323F;
+
+  --shadow: 0 8px 24px rgba(0, 0, 0, 0.55), 0 1px 4px rgba(0, 0, 0, 0.4);
+  --titlebar: rgba(42, 46, 50, 0.88);
+  color-scheme: dark;
+}
