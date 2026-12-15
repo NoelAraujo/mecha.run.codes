@@ -1307,14 +1307,19 @@
     return h("div", { class: "auth-wrap" }, h(
       "div",
       { class: "auth-card" },
-      h("div", { class: "titlebar" }, h("span", { class: "brand-mark", "aria-hidden": "true", style: "width:14px;height:14px;font-size:8px" }, "mr"), `${titulo} \u2014 mecha.run.codes`),
+      h(
+        "div",
+        { class: "titlebar" },
+        h("img", { src: "assets/mecha-runcodes-icon.svg", alt: "", "aria-hidden": "true", class: "brand-logo", width: "16", height: "16", style: "border-radius:3px" }),
+        `${titulo} \u2014 mecha.run.codes`
+      ),
       h(
         "div",
         { class: "auth-body" },
         h(
           "div",
           { class: "col", style: "align-items:center;text-align:center;gap:6px" },
-          h("span", { class: "brand-mark", "aria-hidden": "true", style: "width:56px;height:56px;border-radius:12px;font-size:20px" }, "mr"),
+          h("img", { src: "assets/mecha-runcodes-icon.svg", alt: "mecha.run.codes", class: "brand-logo", width: "64", height: "64", style: "border-radius:14px" }),
           h("h1", { id: "titulo", tabindex: "-1" }, titulo),
           h("span", { class: "muted" }, subtitulo)
         ),
@@ -9344,7 +9349,12 @@
       h(
         "header",
         { class: "topbar" },
-        h("a", { href: "#/", class: "brand" }, h("span", { class: "brand-mark", "aria-hidden": "true" }, "mr"), "mecha.run.codes"),
+        h(
+          "a",
+          { href: "#/", class: "brand" },
+          h("img", { src: "assets/mecha-runcodes-icon.svg", alt: "", "aria-hidden": "true", class: "brand-logo", width: "28", height: "28" }),
+          h("span", { class: "brand-text" }, h("em", null, "mecha"), ".run.codes")
+        ),
         h(
           "nav",
           { class: "topnav", "aria-label": "Principal" },
