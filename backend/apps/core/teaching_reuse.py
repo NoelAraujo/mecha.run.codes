@@ -153,7 +153,7 @@ def available_sources(access):
     exercises = LegacyExercise.objects.filter(removed=False, ghost=False)
     if not access.is_admin:
         teaching = LegacyEnrollment.objects.filter(
-            user_email_id=access.email, role=2, banned=False
+            user_id=access.user_id, role=2, banned=False
         )
         exercises = exercises.filter(
             Q(public=True) | Q(offering_id__in=teaching.values("offering_id"))
@@ -172,7 +172,7 @@ def copy_exercise(access, sources, source_id, offering, schedule):
         original = get_object_or_404(sources.select_for_update(), pk=source_id)
         exercise = LegacyExercise.objects.create(
             offering=offering,
-            user_email=access.email,
+            user_id=access.user_id,
             title=original.title,
             description=original.description,
             type=original.type,

@@ -90,8 +90,8 @@ def regrade(job):
         # Select the latest attempt per author once, including a stable tie break.
         ids = list(
             job_submissions(job)
-            .order_by("user_email_id", F("commit_time").desc(nulls_last=True), "-id")
-            .distinct("user_email_id")
+            .order_by("user_id", F("commit_time").desc(nulls_last=True), "-id")
+            .distinct("user_id")
             .values_list("id", flat=True)[: MAX_REGRADE + 1]
         )
         if len(ids) > MAX_REGRADE:

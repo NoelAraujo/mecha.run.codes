@@ -210,9 +210,9 @@ def submission_queryset(filters):
 def aggregate_summary(queryset):
     return queryset.aggregate(
         submissions=Count("id"),
-        students=Count("user_email", distinct=True),
+        students=Count("user_id", distinct=True),
         graded=Count("id", filter=GRADED),
-        completed_students=Count("user_email", distinct=True, filter=COMPLETED),
+        completed_students=Count("user_id", distinct=True, filter=COMPLETED),
         mean=Avg("score", filter=GRADED),
         median=Median("score", filter=GRADED),
         minimum=Min("score", filter=GRADED),
@@ -343,7 +343,7 @@ def daily_series(queryset, filters):
         .values("bucket")
         .annotate(
             total=Count("id"),
-            students=Count("user_email", distinct=True),
+            students=Count("user_id", distinct=True),
             graded=Count("id", filter=GRADED),
             mean=Avg("score", filter=GRADED),
             median=Median("score", filter=GRADED),
@@ -414,9 +414,9 @@ def exercise_aggregates(queryset, limit=MAX_EXERCISES):
         queryset.values("exercise_id")
         .annotate(
             submissions=Count("id"),
-            students=Count("user_email", distinct=True),
+            students=Count("user_id", distinct=True),
             graded=Count("id", filter=GRADED),
-            completed_students=Count("user_email", distinct=True, filter=COMPLETED),
+            completed_students=Count("user_id", distinct=True, filter=COMPLETED),
             mean=Avg("score", filter=GRADED),
             median=Median("score", filter=GRADED),
         )
@@ -438,9 +438,9 @@ def offering_aggregates(queryset, limit=MAX_OFFERINGS):
         )
         .annotate(
             submissions=Count("id"),
-            students=Count("user_email", distinct=True),
+            students=Count("user_id", distinct=True),
             graded=Count("id", filter=GRADED),
-            completed_students=Count("user_email", distinct=True, filter=COMPLETED),
+            completed_students=Count("user_id", distinct=True, filter=COMPLETED),
             mean=Avg("score", filter=GRADED),
             median=Median("score", filter=GRADED),
         )
@@ -459,7 +459,7 @@ def period_aggregates(queryset, limit=MAX_PERIODS):
         .annotate(
             offerings=Count("exercise__offering_id", distinct=True),
             submissions=Count("id"),
-            students=Count("user_email", distinct=True),
+            students=Count("user_id", distinct=True),
             graded=Count("id", filter=GRADED),
             mean=Avg("score", filter=GRADED),
             median=Median("score", filter=GRADED),
@@ -476,7 +476,7 @@ def enrolled_by_offering(offering_ids):
         LegacyEnrollment.objects.filter(offering_id__in=offering_ids, role=0)
         .exclude(banned=True)
         .values("offering_id")
-        .annotate(count=Count("user_email", distinct=True))
+        .annotate(count=Count("user_id", distinct=True))
     )
     return {row["offering_id"]: row["count"] for row in rows}
 

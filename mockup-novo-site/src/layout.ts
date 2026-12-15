@@ -40,6 +40,7 @@ function gaveta(l: Lateral): HTMLElement {
         item('Instituições', '#/admin/instituicoes', 'shield', atual('/admin/instituicoes')),
         item('Disciplinas', '#/admin/disciplinas', 'book', atual('/admin/disciplinas')),
         item('Operação', '#/admin/operacao', 'chart', atual('/admin/operacao')),
+        item('E-mail (SMTP)', '#/admin/smtp', 'settings', atual('/admin/smtp')),
         item('Estatísticas históricas', '#/admin/estatisticas', 'chart', atual('/admin/estatisticas')),
         item('FAQ', '#/admin/faq', 'help', atual('/admin/faq')),
         item('Tickets', '#/admin/tickets', 'help', atual('/admin/tickets')),
@@ -55,7 +56,7 @@ function gaveta(l: Lateral): HTMLElement {
         item('Administração', '#/admin', 'shield', comecaCom('/admin')));
     }
   }
-  return h('nav', { class: 'drawer', 'aria-label': 'Navegação lateral' }, itens);
+  return h('nav', { id: 'navegacao-lateral', class: 'drawer', 'aria-label': 'Navegação lateral' }, itens);
 }
 
 function menuUsuario(): HTMLElement {
@@ -93,9 +94,50 @@ export function montar(p: Pagina): HTMLElement {
   if (p.isolada) return h('main', { id: 'conteudo', tabindex: '-1' }, p.corpo);
   const u = usuarioAtual();
   const lateral = p.lateral ?? { tipo: 'geral' as const };
+  const nav = gaveta(lateral);
+  const fundo = h('div', { class: 'drawer-backdrop', 'aria-hidden': 'true' });
+  let menuAberto = false;
+  const fecharMenu = (): void => {
+    if (!menuAberto) return;
+    menuAberto = false;
+    nav.classList.remove('open');
+    fundo.classList.remove('open');
+    botaoMenu.setAttribute('aria-expanded', 'false');
+    botaoMenu.setAttribute('aria-label', 'Abrir menu de navegação');
+    document.removeEventListener('keydown', escMenu);
+  };
+  const escMenu = (e: KeyboardEvent): void => {
+    if (e.key === 'Escape') {
+      fecharMenu();
+      botaoMenu.focus();
+    }
+  };
+  const alternarMenu = (): void => {
+    if (menuAberto) { fecharMenu(); return; }
+    menuAberto = true;
+    nav.classList.add('open');
+    fundo.classList.add('open');
+    botaoMenu.setAttribute('aria-expanded', 'true');
+    botaoMenu.setAttribute('aria-label', 'Fechar menu de navegação');
+    document.addEventListener('keydown', escMenu);
+  };
+  const botaoMenu = h('button', {
+    type: 'button',
+    class: 'btn flat drawer-toggle',
+    'aria-label': 'Abrir menu de navegação',
+    'aria-expanded': 'false',
+    'aria-controls': 'navegacao-lateral',
+    onclick: alternarMenu,
+  }, icon('menu', 18));
+  fundo.addEventListener('click', fecharMenu);
+  nav.addEventListener('click', (e: Event) => {
+    if ((e.target as HTMLElement | null)?.closest('a')) fecharMenu();
+  });
+
   return h('div', { class: 'app' },
     h('a', { href: '#conteudo', class: 'skip-link', onclick: (e: Event) => { e.preventDefault(); const alvo = document.getElementById('conteudo'); if (alvo) alvo.focus(); } }, 'Pular para o conteúdo'),
     h('header', { class: 'topbar' },
+      botaoMenu,
       h('a', { href: '#/', class: 'brand' },
         h('img', { src: 'assets/mecha-runcodes-icon.svg', alt: '', 'aria-hidden': 'true', class: 'brand-logo', width: '28', height: '28' }),
         h('span', { class: 'brand-text' }, h('em', null, 'mecha'), '.run.codes')),
@@ -103,7 +145,7 @@ export function montar(p: Pagina): HTMLElement {
         h('a', { href: '#/', 'aria-current': atual('/') }, 'Início'), h('a', { href: '#/turmas', 'aria-current': comecaCom('/turma') }, 'Turmas'),
         u?.tipo === 'admin' ? h('a', { href: '#/admin', 'aria-current': comecaCom('/admin') }, 'Administração') : null),
       h('span', { class: 'spacer' }), u ? menuUsuario() : null),
-    h('div', { class: 'shell' }, gaveta(lateral),
+    h('div', { class: 'shell' }, fundo, nav,
       h('div', { class: 'content' },
         h('div', { class: 'toolbar' }, h('div', { class: 'toolbar-title' }, h('h1', { id: 'titulo', tabindex: '-1' }, p.titulo), p.sub ? h('div', { class: 'sub' }, p.sub) : null), p.acoes),
         p.abas ? h('nav', { class: 'tabs', 'aria-label': 'Seções' }, p.abas.map((a) => h('a', { href: a.href, 'aria-current': atual(a.href) }, a.rotulo))) : null,

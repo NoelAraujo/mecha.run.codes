@@ -12,7 +12,7 @@ from drf_spectacular.extensions import OpenApiAuthenticationExtension
 from rest_framework.authentication import BaseAuthentication
 from rest_framework.exceptions import AuthenticationFailed, PermissionDenied
 
-from .models import ApiToken, LegacyUser
+from .models import ApiToken
 
 VALID_TOKEN_SCOPES = ("read", "drafts:write", "validate", "publish")
 DEFAULT_TOKEN_SCOPES = ("read", "drafts:write", "validate")
@@ -87,7 +87,8 @@ class BearerTokenAuthentication(BaseAuthentication):
             raise AuthenticationFailed("Token Bearer vazio.")
         now = timezone.now()
         token = (
-            ApiToken.objects.filter(
+            ApiToken.objects.select_related("user")
+            .filter(
                 token_hash=hash_secret(raw),
                 revoked_at__isnull=True,
             )
@@ -96,9 +97,7 @@ class BearerTokenAuthentication(BaseAuthentication):
         )
         if token is None:
             raise AuthenticationFailed("Token inválido, expirado ou revogado.")
-        if not LegacyUser.objects.filter(
-            email=token.user_email, confirmed=True
-        ).exists():
+        if not token.user.confirmed:
             raise AuthenticationFailed("Conta associada ao token não está ativa.")
         check_token_scope(token, request.method, request.path)
         if token.last_used_at is None or (now - token.last_used_at) > timedelta(
@@ -106,7 +105,7 @@ class BearerTokenAuthentication(BaseAuthentication):
         ):
             token.last_used_at = now
             token.save(update_fields=("last_used_at",))
-        return TokenPrincipal(token.user_email, token), token
+        return TokenPrincipal(token.user.email, token), token
 
     def authenticate_header(self, request):
         return self.keyword

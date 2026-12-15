@@ -125,7 +125,7 @@ class TeachingCatalog(AcademicView):
         if (
             account.type < 2
             and not LegacyEnrollment.objects.filter(
-                user_email=account, role=2, banned=False
+                user=account, role=2, banned=False
             ).exists()
         ):
             raise PermissionDenied
@@ -192,7 +192,7 @@ class TeachingOfferings(AcademicView):
             with transaction.atomic():
                 offering = data.save()
                 LegacyEnrollment.objects.create(
-                    offering=offering, user_email=account, role=2, banned=False
+                    offering=offering, user=account, role=2, banned=False
                 )
         except IntegrityError as error:
             raise ValidationError(
@@ -356,8 +356,10 @@ class TeachingEnrollments(AcademicView):
     def get(self, request, pk):
         if not self.access(request, pk).can_manage_offering():
             raise Http404
-        members = LegacyEnrollment.objects.filter(offering_id=pk).order_by(
-            "user_email_id"
+        members = (
+            LegacyEnrollment.objects.filter(offering_id=pk)
+            .select_related("user")
+            .order_by("user__email")
         )
         return Response(EnrollmentData(members, many=True).data)
 
@@ -369,12 +371,12 @@ class TeachingEnrollments(AcademicView):
         data.is_valid(raise_exception=True)
         values = data.validated_data
         email = values["user_email_id"]
-        get_object_or_404(LegacyUser, email=email, confirmed=True)
+        target_user = get_object_or_404(LegacyUser, email=email, confirmed=True)
         with transaction.atomic():
             # Serialize updates within a class, including initial enrollment.
             get_object_or_404(LegacyOffering.objects.select_for_update(), pk=pk)
             members = LegacyEnrollment.objects.filter(offering_id=pk)
-            current = members.filter(user_email_id=email).first()
+            current = members.filter(user=target_user).first()
             if not access.is_admin and (
                 values["role"] == 2 or (current and current.role == 2)
             ):
@@ -392,8 +394,12 @@ class TeachingEnrollments(AcademicView):
             ):
                 raise ValidationError("A turma precisa manter um professor ativo.")
             member, _ = members.update_or_create(
-                user_email_id=email,
-                defaults={**values, "offering_id": pk},
+                user=target_user,
+                defaults={
+                    "role": values["role"],
+                    "banned": values["banned"],
+                    "offering_id": pk,
+                },
             )
         return Response(EnrollmentData(member).data)
 
@@ -500,7 +506,7 @@ class TeachingExerciseList(ExerciseListView):
         data = ExerciseInput(data=request.data)
         data.is_valid(raise_exception=True)
         exercise = data.save(
-            offering_id=pk, user_email=access.email, removed=False, ghost=False
+            offering_id=pk, user_id=access.user_id, removed=False, ghost=False
         )
         return Response(ExerciseInput(exercise).data, status=201)
 

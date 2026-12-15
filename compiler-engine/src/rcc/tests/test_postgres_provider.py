@@ -402,7 +402,6 @@ class TestPostgresQueries(unittest.IsolatedAsyncioTestCase):
         ((query, params),) = cursor.executed
         self.assertIn("UPDATE commits SET", query)
         expected = (
-            commit.user_email,
             commit.exercise_id,
             commit.status,
             commit.commit_hash,

@@ -181,7 +181,7 @@ class StudentPreviewView(StudentExerciseView):
         )
         data = ExerciseData(exercise).data
         used = LegacySubmission.objects.filter(
-            exercise_id=exercise.pk, user_email_id=exercise._student_access.email
+            exercise_id=exercise.pk, user_id=exercise._student_access.user_id
         ).count()
         quota = submission_quota(
             exercise_submission_limit(exercise),

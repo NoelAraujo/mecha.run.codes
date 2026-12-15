@@ -55,9 +55,7 @@ def _safe_csv_cell(value: object) -> str:
     return text
 
 
-def offering_result_rows(
-    exercises, students, best_scores: dict[tuple[str, int], Decimal]
-):
+def offering_result_rows(exercises, students, best_scores: dict[tuple[str, int], Decimal]):
     """Yield sanitized CSV rows for a class grade sheet."""
     writer = csv.writer(_CsvRow())
     header = [
@@ -71,9 +69,7 @@ def offering_result_rows(
 
     exercise_count = len(exercises)
     for student in students:
-        identifier = (
-            getattr(student, "identifier", None) or getattr(student, "nusp", None) or ""
-        )
+        identifier = getattr(student, "identifier", None) or getattr(student, "nusp", None) or ""
         total = Decimal("0.00")
         cells = [
             _safe_csv_cell(student.email),
@@ -106,33 +102,33 @@ class OfferingResultsCsv(AcademicView):
             .only("id", "title")
             .order_by("deadline", "id")
         )
-        student_emails = list(
+        student_ids = list(
             LegacyEnrollment.objects.filter(offering_id=pk, role=0, banned=False)
-            .order_by("user_email_id")
-            .values_list("user_email_id", flat=True)
+            .order_by("user_id")
+            .values_list("user_id", flat=True)
         )
         students = list(
-            LegacyUser.objects.filter(email__in=student_emails)
-            .only("email", "name", "identifier")
+            LegacyUser.objects.filter(id__in=student_ids)
+            .only("id", "email", "name", "identifier")
             .order_by("name", "email")
         )
+        email_by_id = {student.id: student.email for student in students}
         exercise_ids = [exercise.id for exercise in exercises]
         best_scores: dict[tuple[str, int], Decimal] = {}
-        if exercise_ids and student_emails:
+        if exercise_ids and student_ids:
             aggregates = (
                 LegacySubmission.objects.filter(
                     exercise_id__in=exercise_ids,
-                    user_email_id__in=student_emails,
+                    user_id__in=student_ids,
                     score__isnull=False,
                 )
-                .values("user_email_id", "exercise_id")
+                .values("user_id", "exercise_id")
                 .annotate(best=Max("score"))
             )
             for row in aggregates:
-                if row["best"] is not None:
-                    best_scores[(row["user_email_id"], row["exercise_id"])] = Decimal(
-                        row["best"]
-                    )
+                email = email_by_id.get(row["user_id"])
+                if row["best"] is not None and email is not None:
+                    best_scores[(email, row["exercise_id"])] = Decimal(row["best"])
         return StreamingHttpResponse(
             offering_result_rows(exercises, students, best_scores),
             content_type="text/csv; charset=utf-8",
@@ -175,9 +171,7 @@ class OfferingEnrollmentCodeRotate(AcademicView):
             code = ""
             for _ in range(16):
                 candidate = generate_enrollment_code()
-                if not LegacyOffering.objects.filter(
-                    enrollment_code=candidate
-                ).exists():
+                if not LegacyOffering.objects.filter(enrollment_code=candidate).exists():
                     code = candidate
                     break
             if not code:
@@ -246,7 +240,12 @@ class TeachingEnrollmentsBulk(AcademicView):
                 email = item["email"].strip().lower()
                 action = item["action"]
                 role = item.get("role", 0)
-                current = members.filter(user_email_id=email).first()
+                target_user = LegacyUser.objects.filter(email=email).first()
+                current = (
+                    members.filter(user=target_user).first()
+                    if target_user is not None
+                    else None
+                )
 
                 if not access.is_admin and (
                     (action == "enroll" and role == 2)
@@ -284,9 +283,7 @@ class TeachingEnrollmentsBulk(AcademicView):
                     continue
 
                 if action == "enroll":
-                    if not LegacyUser.objects.filter(
-                        email=email, confirmed=True
-                    ).exists():
+                    if target_user is None or not target_user.confirmed:
                         errors.append(
                             {
                                 "email": email,
@@ -295,7 +292,7 @@ class TeachingEnrollmentsBulk(AcademicView):
                         )
                         continue
                     member, _ = members.update_or_create(
-                        user_email_id=email,
+                        user=target_user,
                         defaults={"offering_id": pk, "role": role, "banned": False},
                     )
                     applied.append(
@@ -435,7 +432,9 @@ class ExerciseCasesZip(AcademicView):
 
     @extend_schema(responses={(200, "application/zip"): OpenApiTypes.BINARY})
     def get(self, request, pk):
-        exercise = get_object_or_404(LegacyExercise, pk=pk, removed=False, ghost=False)
+        exercise = get_object_or_404(
+            LegacyExercise, pk=pk, removed=False, ghost=False
+        )
         require_teacher(self.access(request, exercise.offering_id))
         cases = list(
             LegacyExerciseCase.objects.select_related("case_weight")

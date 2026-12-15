@@ -102,7 +102,7 @@ def reset_password(request):
         form.save()
         if pending:
             # Only an invitation leaves an active Django user with no password.
-            LegacyUser.objects.filter(pk=user.get_username()).update(confirmed=True)
+            LegacyUser.objects.filter(email=user.get_username()).update(confirmed=True)
     if wants_json:
         return JsonResponse({"detail": "Senha redefinida."})
     return render(request, "core/reset_complete.html")

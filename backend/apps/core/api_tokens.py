@@ -70,9 +70,7 @@ def _normalize_scopes(scopes: list[str] | None) -> list[str]:
     for scope in values:
         if scope not in VALID_TOKEN_SCOPES:
             raise ValidationError(
-                {
-                    "scopes": f"Escopo inválido: '{scope}'. Use: {', '.join(VALID_TOKEN_SCOPES)}."
-                }
+                {"scopes": f"Escopo inválido: '{scope}'. Use: {', '.join(VALID_TOKEN_SCOPES)}."}
             )
         if scope not in cleaned:
             cleaned.append(scope)
@@ -127,9 +125,7 @@ class ApiTokenListCreate(AcademicView):
     @extend_schema(responses=ApiTokenData(many=True))
     def get(self, request):
         account = self.account(request)
-        tokens = ApiToken.objects.filter(user_email=account.email).order_by(
-            "-created_at"
-        )
+        tokens = ApiToken.objects.filter(user_id=account.id).order_by("-created_at")
         return Response(ApiTokenData(tokens, many=True).data)
 
     @extend_schema(request=ApiTokenCreateInput, responses={201: ApiTokenCreateData})
@@ -143,7 +139,7 @@ class ApiTokenListCreate(AcademicView):
             days=form.validated_data["expires_in_days"]
         )
         token = ApiToken.objects.create(
-            user_email=account.email,
+            user=account,
             name=form.validated_data["name"].strip(),
             prefix=prefix,
             token_hash=digest,
@@ -162,7 +158,7 @@ class ApiTokenDetail(AcademicView):
     @extend_schema(responses={204: None})
     def delete(self, request, pk):
         account = self.account(request)
-        token = get_object_or_404(ApiToken, pk=pk, user_email=account.email)
+        token = get_object_or_404(ApiToken, pk=pk, user_id=account.id)
         if token.revoked_at is None:
             token.revoked_at = timezone.now()
             token.save(update_fields=("revoked_at",))
@@ -205,7 +201,7 @@ class CliAuthorizeView(AcademicView):
         raw_code = secrets.token_urlsafe(32)
         CliAuthCode.objects.create(
             code_hash=hash_secret(raw_code),
-            user_email=account.email,
+            user=account,
             label=form.validated_data["label"].strip() or "CLI",
             scopes=scopes,
             code_challenge=form.validated_data["code_challenge"].strip(),
@@ -255,7 +251,8 @@ class CliTokenExchangeView(APIView):
 
         with transaction.atomic():
             record = (
-                CliAuthCode.objects.select_for_update()
+                CliAuthCode.objects.select_related("user")
+                .select_for_update()
                 .filter(code_hash=hash_secret(raw_code))
                 .first()
             )
@@ -267,9 +264,7 @@ class CliTokenExchangeView(APIView):
                 or not verify_pkce_s256(verifier, record.code_challenge)
             ):
                 raise ValidationError(
-                    {
-                        "detail": "Código de autorização inválido, expirado ou já utilizado."
-                    }
+                    {"detail": "Código de autorização inválido, expirado ou já utilizado."}
                 )
             record.used_at = now
             record.save(update_fields=("used_at",))
@@ -277,7 +272,7 @@ class CliTokenExchangeView(APIView):
             raw_token, prefix, digest = generate_api_token()
             expires_at = now + timedelta(days=DEFAULT_TOKEN_TTL_DAYS)
             token = ApiToken.objects.create(
-                user_email=record.user_email,
+                user=record.user,
                 name=record.label,
                 prefix=prefix,
                 token_hash=digest,
@@ -290,7 +285,7 @@ class CliTokenExchangeView(APIView):
                 "token": raw_token,
                 "token_id": token.pk,
                 "prefix": prefix,
-                "email": record.user_email,
+                "email": record.user.email,
                 "scopes": token.scopes,
                 "expires_at": expires_at,
             }
@@ -335,23 +330,22 @@ class OfferingProgressView(AcademicView):
         exercise_ids = [ex.id for ex in exercises]
 
         if access.can_manage_offering():
-            students = list(
-                LegacyEnrollment.objects.filter(
-                    offering_id=pk, role=0, banned=False
-                ).values_list("user_email_id", flat=True)
+            student_ids = list(
+                LegacyEnrollment.objects.filter(offering_id=pk, role=0, banned=False)
+                .values_list("user_id", flat=True)
             )
             stats = {}
-            if exercise_ids and students:
+            if exercise_ids and student_ids:
                 for row in (
                     LegacySubmission.objects.filter(
                         exercise_id__in=exercise_ids,
-                        user_email_id__in=students,
+                        user_id__in=student_ids,
                     )
                     .values("exercise_id")
                     .annotate(
                         attempts=Count("id"),
                         best_score=Max("score"),
-                        students_submitted=Count("user_email_id", distinct=True),
+                        students_submitted=Count("user_id", distinct=True),
                     )
                 ):
                     stats[row["exercise_id"]] = row
@@ -368,14 +362,14 @@ class OfferingProgressView(AcademicView):
                         "best_score": float(row["best_score"])
                         if row and row["best_score"] is not None
                         else None,
-                        "status": f"{submitted}/{len(students)} alunos enviaram",
+                        "status": f"{submitted}/{len(student_ids)} alunos enviaram",
                     }
                 )
             return Response(
                 {
                     "offering_id": pk,
                     "scope": "class",
-                    "student_count": len(students),
+                    "student_count": len(student_ids),
                     "exercise_count": len(exercises),
                     "exercises": items,
                 }
@@ -387,7 +381,7 @@ class OfferingProgressView(AcademicView):
             for row in (
                 LegacySubmission.objects.filter(
                     exercise_id__in=exercise_ids,
-                    user_email_id=access.email,
+                    user_id=access.user_id,
                 )
                 .values("exercise_id")
                 .annotate(attempts=Count("id"), best_score=Max("score"))

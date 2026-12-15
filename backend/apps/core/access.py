@@ -19,11 +19,11 @@ def is_admin_account(account: LegacyUser) -> bool:
 
 
 def visible_alerts(account: LegacyUser):
-    alerts = LegacyAlert.objects.select_related("offering")
+    alerts = LegacyAlert.objects.select_related("offering", "user")
     if is_admin_account(account):
         return alerts
     matching_enrollment = LegacyEnrollment.objects.filter(
-        user_email_id=account.email,
+        user_id=account.id,
         offering_id=OuterRef("offering_id"),
         role=OuterRef("recipients"),
     ).exclude(banned=True)
@@ -38,22 +38,23 @@ class OfferingAccess:
     email: str
     role: int | None
     is_admin: bool = False
+    user_id: int | None = None
 
     @classmethod
     def for_account(cls, account: LegacyUser, offering_id: int):
         if not account.confirmed:
-            return cls(account.email, None)
+            return cls(account.email, None, user_id=account.id)
         if account.type >= 3:
-            return cls(account.email, None, is_admin=True)
+            return cls(account.email, None, is_admin=True, user_id=account.id)
         role = (
             LegacyEnrollment.objects.filter(
-                user_email_id=account.email, offering_id=offering_id
+                user_id=account.id, offering_id=offering_id
             )
             .exclude(banned=True)
             .values_list("role", flat=True)
             .first()
         )
-        return cls(account.email, role)
+        return cls(account.email, role, user_id=account.id)
 
     def can_read_offering(self) -> bool:
         return self.is_admin or self.role in (0, 1, 2)
@@ -62,6 +63,10 @@ class OfferingAccess:
         return self.is_admin or self.role in (1, 2)
 
     def can_read_submission(self, submission: LegacySubmission) -> bool:
-        return self.can_manage_offering() or (
-            self.role == 0 and submission.user_email_id == self.email
-        )
+        if self.can_manage_offering():
+            return True
+        if self.role != 0:
+            return False
+        if self.user_id is not None and getattr(submission, "user_id", None) is not None:
+            return submission.user_id == self.user_id
+        return submission.user_email_id == self.email

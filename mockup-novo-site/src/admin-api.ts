@@ -144,3 +144,61 @@ export async function atualizarDisciplina(id: number, dados: Partial<DisciplinaE
     body: JSON.stringify(dados),
   }) as DisciplinaAdmin;
 }
+
+export interface SmtpConfigAdmin {
+  source: 'database' | 'env' | 'none';
+  configured: boolean;
+  host: string;
+  port: number;
+  username: string;
+  has_password: boolean;
+  use_tls: boolean;
+  use_ssl: boolean;
+  from_email: string;
+  timeout: number;
+  updated_at: string | null;
+  updated_by: string;
+}
+
+export interface SmtpConfigEntrada {
+  host: string;
+  port: number;
+  username: string;
+  password?: string;
+  clear_password?: boolean;
+  use_tls: boolean;
+  use_ssl: boolean;
+  from_email: string;
+  timeout: number;
+}
+
+export interface SmtpTesteResultado {
+  ok: boolean;
+  mode: 'check_only' | 'send';
+  source: 'database' | 'env' | 'none';
+  host: string;
+  port: number;
+  detail: string;
+}
+
+export async function obterConfigSmtp(): Promise<SmtpConfigAdmin> {
+  return await api('/administration/smtp') as SmtpConfigAdmin;
+}
+
+export async function salvarConfigSmtp(dados: SmtpConfigEntrada): Promise<SmtpConfigAdmin> {
+  return await api('/administration/smtp', {
+    method: 'PUT',
+    body: JSON.stringify(dados),
+  }) as SmtpConfigAdmin;
+}
+
+export async function resetarConfigSmtp(): Promise<SmtpConfigAdmin> {
+  return await api('/administration/smtp', { method: 'DELETE' }) as SmtpConfigAdmin;
+}
+
+export async function testarConfigSmtp(dados: { check_only?: boolean; recipient?: string }): Promise<SmtpTesteResultado> {
+  return await api('/administration/smtp/test', {
+    method: 'POST',
+    body: JSON.stringify(dados),
+  }) as SmtpTesteResultado;
+}

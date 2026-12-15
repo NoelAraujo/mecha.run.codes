@@ -6,7 +6,8 @@ from django.db import models
 
 
 class LegacyUser(models.Model):
-    email = models.CharField(primary_key=True, max_length=255)
+    id = models.BigAutoField(primary_key=True)
+    email = models.CharField(max_length=255, unique=True)
     name = models.CharField(max_length=255)
     password = models.CharField(max_length=40)
     type = models.IntegerField()
@@ -66,16 +67,18 @@ class LegacyOffering(models.Model):
 class LegacyEnrollment(models.Model):
     id = models.AutoField(primary_key=True)
     offering = models.ForeignKey(LegacyOffering, models.DO_NOTHING)
-    user_email = models.ForeignKey(
-        LegacyUser, models.DO_NOTHING, db_column="user_email"
-    )
+    user = models.ForeignKey(LegacyUser, models.DO_NOTHING, db_column="user_id")
     role = models.IntegerField()
     banned = models.BooleanField(blank=True, null=True)
+
+    @property
+    def user_email_id(self) -> str:
+        return self.user.email
 
     class Meta:
         managed = False
         db_table = "enrollments"
-        unique_together = (("offering", "user_email"),)
+        unique_together = (("offering", "user"),)
 
 
 class LegacyExercise(models.Model):
@@ -84,7 +87,9 @@ class LegacyExercise(models.Model):
     title = models.CharField(max_length=255)
     description = models.TextField(blank=True, null=True)
     deadline = models.DateTimeField()
-    user_email = models.CharField(max_length=255)
+    user = models.ForeignKey(
+        LegacyUser, models.DO_NOTHING, db_column="user_id", blank=True, null=True
+    )
     type = models.IntegerField()
     open_date = models.DateTimeField(blank=True, null=True)
     show_before_opening = models.BooleanField(blank=True, null=True)
@@ -137,9 +142,11 @@ class LegacyExerciseCaseFile(models.Model):
 
 class LegacySubmission(models.Model):
     id = models.AutoField(primary_key=True)
-    user_email = models.ForeignKey(
-        LegacyUser, models.DO_NOTHING, db_column="user_email"
-    )
+    user = models.ForeignKey(LegacyUser, models.DO_NOTHING, db_column="user_id")
+
+    @property
+    def user_email_id(self) -> str:
+        return self.user.email
     exercise = models.ForeignKey(LegacyExercise, models.DO_NOTHING)
     commit_time = models.DateTimeField()
     status = models.IntegerField()
@@ -514,15 +521,17 @@ class LegacyTicket(models.Model):
     """
 
     id = models.AutoField(primary_key=True)
-    users_email = models.ForeignKey(
-        LegacyUser, models.DO_NOTHING, db_column="users_email"
-    )
+    user = models.ForeignKey(LegacyUser, models.DO_NOTHING, db_column="user_id")
     datetime = models.DateTimeField()
     type = models.IntegerField()
     status = models.IntegerField()
     solved = models.BooleanField(blank=True, null=True)
     priority = models.IntegerField()
     message = models.TextField()
+
+    @property
+    def users_email_id(self) -> str:
+        return self.user.email
 
     class Meta:
         managed = False
@@ -538,12 +547,14 @@ class LegacyAlert(models.Model):
         LegacyOffering, models.DO_NOTHING, blank=True, null=True
     )
     recipients = models.IntegerField()
-    user_email = models.ForeignKey(
-        LegacyUser, models.DO_NOTHING, db_column="user_email"
-    )
+    user = models.ForeignKey(LegacyUser, models.DO_NOTHING, db_column="user_id")
     valid = models.DateField()
     title = models.CharField(max_length=100)
     message = models.CharField(max_length=255)
+
+    @property
+    def user_email_id(self) -> str:
+        return self.user.email
 
     class Meta:
         managed = False
@@ -600,7 +611,7 @@ class ExerciseCaseWeight(models.Model):
 class ApiToken(models.Model):
     """Token pessoal revogável e com escopo para CLI e MCP."""
 
-    user_email = models.EmailField(db_index=True)
+    user = models.ForeignKey(LegacyUser, models.CASCADE, db_column="user_id")
     name = models.CharField(max_length=120)
     prefix = models.CharField(max_length=16, db_index=True)
     token_hash = models.CharField(max_length=64, unique=True)
@@ -610,16 +621,24 @@ class ApiToken(models.Model):
     expires_at = models.DateTimeField(null=True, blank=True)
     revoked_at = models.DateTimeField(null=True, blank=True)
 
+    @property
+    def user_email(self) -> str:
+        return self.user.email
+
     class Meta:
         db_table = "api_tokens"
-        indexes = (models.Index(fields=("user_email", "revoked_at")),)
+        indexes = (
+            models.Index(
+                fields=("user", "revoked_at"), name="api_tokens_user_id_rev_idx"
+            ),
+        )
 
 
 class CliAuthCode(models.Model):
     """Código de autorização de uso único (PKCE S256) para login da CLI pelo navegador."""
 
     code_hash = models.CharField(max_length=64, unique=True)
-    user_email = models.EmailField()
+    user = models.ForeignKey(LegacyUser, models.CASCADE, db_column="user_id")
     label = models.CharField(max_length=120, default="CLI")
     scopes = models.JSONField(default=list)
     code_challenge = models.CharField(max_length=128)
@@ -627,6 +646,10 @@ class CliAuthCode(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     expires_at = models.DateTimeField()
     used_at = models.DateTimeField(null=True, blank=True)
+
+    @property
+    def user_email(self) -> str:
+        return self.user.email
 
     class Meta:
         db_table = "cli_auth_codes"
@@ -665,3 +688,22 @@ class ActionPlan(models.Model):
     class Meta:
         db_table = "action_plans"
         indexes = (models.Index(fields=("offering", "status", "-created_at")),)
+
+
+class SmtpSettings(models.Model):
+    """Configuração de SMTP gerenciada pelo painel de administração (singleton id=1)."""
+
+    enabled = models.BooleanField(default=True)
+    host = models.CharField(max_length=255, blank=True, default="")
+    port = models.PositiveIntegerField(default=587)
+    username = models.CharField(max_length=255, blank=True, default="")
+    password_encrypted = models.TextField(blank=True, default="")
+    use_tls = models.BooleanField(default=True)
+    use_ssl = models.BooleanField(default=False)
+    from_email = models.CharField(max_length=255, blank=True, default="")
+    timeout = models.PositiveIntegerField(default=15)
+    updated_at = models.DateTimeField(auto_now=True)
+    updated_by = models.EmailField(blank=True, default="")
+
+    class Meta:
+        db_table = "smtp_settings"

@@ -28,13 +28,8 @@ from apps.core.teaching_class_flows import (
 
 def _request(method: str, path: str, data=None):
     factory = APIRequestFactory()
-    req = getattr(factory, method)(
-        path, data if data is not None else {}, format="json"
-    )
-    force_authenticate(
-        req,
-        user=SimpleNamespace(is_authenticated=True, username="prof@example.invalid"),
-    )
+    req = getattr(factory, method)(path, data if data is not None else {}, format="json")
+    force_authenticate(req, user=SimpleNamespace(is_authenticated=True, username="prof@example.invalid"))
     return req
 
 
@@ -71,9 +66,7 @@ class ConsolidatedResultsCsvTests(SimpleTestCase):
             "access",
             return_value=OfferingAccess(email="aluno@example.invalid", role=0),
         ):
-            resp = view(
-                _request("get", "/api/v1/offerings/3/teaching/results.csv"), pk=3
-            )
+            resp = view(_request("get", "/api/v1/offerings/3/teaching/results.csv"), pk=3)
             self.assertEqual(resp.status_code, 404)
 
 
@@ -98,21 +91,11 @@ class EnrollmentCodeRotationTests(SimpleTestCase):
             ),
             patch("apps.core.teaching_class_flows.transaction.atomic"),
             patch("apps.core.teaching_class_flows.LegacyOffering.objects", qs),
-            patch(
-                "apps.core.teaching_class_flows.get_object_or_404",
-                return_value=offering,
-            ),
-            patch(
-                "apps.core.teaching_class_flows.generate_enrollment_code",
-                return_value="NEW8CODE",
-            ),
+            patch("apps.core.teaching_class_flows.get_object_or_404", return_value=offering),
+            patch("apps.core.teaching_class_flows.generate_enrollment_code", return_value="NEW8CODE"),
         ):
             resp = OfferingEnrollmentCodeRotate.as_view()(
-                _request(
-                    "post",
-                    "/api/v1/offerings/3/teaching/enrollment-code/rotate",
-                    {"open": True},
-                ),
+                _request("post", "/api/v1/offerings/3/teaching/enrollment-code/rotate", {"open": True}),
                 pk=3,
             )
         self.assertEqual(resp.status_code, 200)
@@ -133,23 +116,20 @@ class BulkEnrollmentTests(SimpleTestCase):
         )
         self.assertTrue(form.is_valid(), form.errors)
 
-        bad = BulkEnrollmentInput(
-            data={"items": [{"email": "x@example.invalid", "action": "invalid"}]}
-        )
+        bad = BulkEnrollmentInput(data={"items": [{"email": "x@example.invalid", "action": "invalid"}]})
         self.assertFalse(bad.is_valid())
 
     def test_bulk_protects_last_active_teacher(self):
+        teacher_user = SimpleNamespace(
+            id=5, email="prof@example.invalid", confirmed=True
+        )
         teacher_enrollment = SimpleNamespace(
-            pk=1,
-            user_email_id="prof@example.invalid",
-            role=2,
-            banned=False,
-            delete=MagicMock(),
+            pk=1, user_id=5, user=teacher_user, role=2, banned=False, delete=MagicMock()
         )
         members_qs = MagicMock()
         members_qs.filter.side_effect = lambda **kw: (
             MagicMock(first=MagicMock(return_value=teacher_enrollment))
-            if "user_email_id" in kw
+            if "user" in kw
             else MagicMock(
                 exclude=MagicMock(
                     return_value=MagicMock(exists=MagicMock(return_value=False))
@@ -161,12 +141,16 @@ class BulkEnrollmentTests(SimpleTestCase):
                 TeachingEnrollmentsBulk,
                 "access",
                 return_value=OfferingAccess(
-                    email="admin@example.invalid", role=None, is_admin=True
+                    email="admin@example.invalid", role=None, is_admin=True, user_id=1
                 ),
             ),
             patch("apps.core.teaching_class_flows.transaction.atomic"),
             patch("apps.core.teaching_class_flows.get_object_or_404"),
             patch("apps.core.teaching_class_flows.LegacyOffering.objects"),
+            patch(
+                "apps.core.teaching_class_flows.LegacyUser.objects.filter",
+                return_value=MagicMock(first=MagicMock(return_value=teacher_user)),
+            ),
             patch(
                 "apps.core.teaching_class_flows.LegacyEnrollment.objects.filter",
                 return_value=members_qs,
@@ -203,38 +187,20 @@ class CasesZipExportTests(SimpleTestCase):
 
             cases = [
                 SimpleNamespace(
-                    pk=10,
-                    input_type=1,
-                    output_type=1,
-                    input=None,
-                    output=None,
-                    cputime=3,
-                    show_input=True,
-                    show_expected_output=True,
-                    show_user_output=True,
+                    pk=10, input_type=1, output_type=1, input=None, output=None,
+                    cputime=3, show_input=True, show_expected_output=True, show_user_output=True,
                     case_weight=SimpleNamespace(weight=2),
                 ),
                 SimpleNamespace(
-                    pk=11,
-                    input_type=2,
-                    output_type=4,
-                    input="dados.txt",
-                    output="saida.txt",
-                    cputime=5,
-                    show_input=False,
-                    show_expected_output=False,
-                    show_user_output=True,
+                    pk=11, input_type=2, output_type=4, input="dados.txt", output="saida.txt",
+                    cputime=5, show_input=False, show_expected_output=False, show_user_output=True,
                     case_weight=None,
                 ),
             ]
             buf = io.BytesIO()
-            with (
-                patch("apps.core.teaching_assets.settings.RUNCODES_STORAGE_ROOT", tmp),
-                patch("apps.core.case_groups.settings.RUNCODES_STORAGE_ROOT", tmp),
-            ):
-                build_cases_zip(
-                    buf, cases, extra_files_by_case={10: [], 11: ["dados.txt"]}
-                )
+            with patch("apps.core.teaching_assets.settings.RUNCODES_STORAGE_ROOT", tmp), \
+                 patch("apps.core.case_groups.settings.RUNCODES_STORAGE_ROOT", tmp):
+                build_cases_zip(buf, cases, extra_files_by_case={10: [], 11: ["dados.txt"]})
             buf.seek(0)
             with zipfile.ZipFile(buf) as archive:
                 names = set(archive.namelist())
@@ -252,10 +218,7 @@ class CasesZipExportTests(SimpleTestCase):
     def test_cases_zip_endpoint_requires_teacher(self):
         exercise = SimpleNamespace(pk=7, offering_id=3)
         with (
-            patch(
-                "apps.core.teaching_class_flows.get_object_or_404",
-                return_value=exercise,
-            ),
+            patch("apps.core.teaching_class_flows.get_object_or_404", return_value=exercise),
             patch.object(
                 ExerciseCasesZip,
                 "access",
@@ -269,9 +232,7 @@ class CasesZipExportTests(SimpleTestCase):
 
 
 class SafeExerciseDeletionTests(SimpleTestCase):
-    def test_delete_exercise_rejects_wrong_confirmation_and_refuses_with_409_when_deliveries_exist(
-        self,
-    ):
+    def test_delete_exercise_rejects_wrong_confirmation_and_refuses_with_409_when_deliveries_exist(self):
         exercise = SimpleNamespace(pk=7, offering_id=3, ghost=False)
         with (
             patch("apps.core.teaching.get_object_or_404", return_value=exercise),

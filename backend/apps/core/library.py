@@ -45,7 +45,7 @@ def teachable_offerings(account):
         return LegacyOffering.objects.all()
     return LegacyOffering.objects.filter(
         pk__in=LegacyEnrollment.objects.filter(
-            user_email_id=account.email, role=2, banned=False
+            user_id=account.id, role=2, banned=False
         ).values("offering_id")
     )
 

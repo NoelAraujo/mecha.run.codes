@@ -1,15 +1,12 @@
-// Meu perfil: dados editáveis do cadastro acadêmico e troca de senha.
+// Meu perfil: dados editáveis do cadastro acadêmico, troca de e-mail e senha.
 //
 // Contrato em backend/apps/core/profile.py:
 //   GET/PATCH /api/v1/session/profile — nome e identificador editáveis;
-//   POST /api/v1/session/password    — exige a senha atual e mantém a sessão.
-// E-mail e instituição são somente leitura e o vínculo com a tabela legada é
-// revalidado pela API. Nenhuma chamada externa (SMTP/Google) acontece aqui.
-//
-// Integração pendente no checkout principal: importar './pages/perfil' em
-// main.ts e acrescentar o item de menu em layout.ts; ver
-// deploy/verification/identity-pending.md.
-import { rota } from '../router';
+//   POST /api/v1/session/email        — troca de e-mail exigindo senha atual;
+//   POST /api/v1/session/password     — exige a senha atual e mantém a sessão.
+// A instituição é somente leitura e o vínculo com a tabela legada é
+// revalidado pela API.
+import { atualizar, rota } from '../router';
 import { usuarioAtual } from '../store';
 import { btn, campo, card, esqueleto, esqueletoTexto, h, msg, toast } from '../ui';
 import { api } from '../real-data';
@@ -46,15 +43,39 @@ function atualizarCache(perfil: Perfil): void {
   const usuario = usuarioAtual();
   if (!usuario) return;
   usuario.nome = perfil.name;
+  usuario.email = perfil.email;
   usuario.nusp = perfil.identifier;
   usuario.universidade = perfil.university?.abbreviation ?? '';
 }
 
 function formDados(perfil: Perfil): HTMLElement {
   const nome = campo({ id: 'perfil-nome', rotulo: 'Nome', valor: perfil.name, autocomplete: 'name', obrigatorio: true });
-  const email = campo({ id: 'perfil-email', rotulo: 'E-mail', tipo: 'email', valor: perfil.email, dica: 'O e-mail é a chave da conta e não pode ser alterado.' });
-  email.input.readOnly = true;
-  email.input.setAttribute('aria-readonly', 'true');
+  const email = campo({
+    id: 'perfil-email',
+    rotulo: 'E-mail',
+    tipo: 'email',
+    valor: perfil.email,
+    autocomplete: 'email',
+    obrigatorio: true,
+    dica: 'Você pode alterar seu e-mail de acesso diretamente aqui; seu histórico é mantido.',
+  });
+  const senhaEmail = campo({
+    id: 'perfil-email-senha',
+    rotulo: 'Senha atual (para confirmar troca de e-mail)',
+    tipo: 'password',
+    autocomplete: 'current-password',
+    dica: 'Por segurança, confirme sua senha atual ao alterar o e-mail.',
+  });
+  const blocoSenhaEmail = h('div', { class: 'col', style: 'display:none' }, senhaEmail.raiz);
+  const emailMudou = (): boolean => email.input.value.trim().toLowerCase() !== perfil.email.toLowerCase();
+  const sincronizarConfirmacao = (): void => {
+    const mudou = emailMudou();
+    blocoSenhaEmail.style.display = mudou ? '' : 'none';
+    senhaEmail.input.required = mudou;
+    if (!mudou) senhaEmail.input.value = '';
+  };
+  email.input.addEventListener('input', sincronizarConfirmacao);
+
   const identificador = campo({
     id: 'perfil-identificador',
     rotulo: perfil.identifier_label,
@@ -68,26 +89,65 @@ function formDados(perfil: Perfil): HTMLElement {
   const salvar = (e: Event): void => {
     e.preventDefault();
     void (async () => {
-      const valor = nome.input.value.trim();
-      if (!valor) { saida.replaceChildren(msg('err', 'Informe o nome.')); nome.input.focus(); return; }
+      const valorNome = nome.input.value.trim();
+      const valorEmail = email.input.value.trim().toLowerCase();
+      const valorIdentificador = identificador.input.value.trim();
+      const trocouEmail = valorEmail !== perfil.email.toLowerCase();
+      const trocouDados = valorNome !== perfil.name || valorIdentificador !== perfil.identifier;
+
+      if (!valorNome) { saida.replaceChildren(msg('err', 'Informe o nome.')); nome.input.focus(); return; }
+      if (!valorEmail || !valorEmail.includes('@')) {
+        saida.replaceChildren(msg('err', 'Informe um endereço de e-mail válido.'));
+        email.input.focus();
+        return;
+      }
+      if (trocouEmail && !senhaEmail.input.value) {
+        sincronizarConfirmacao();
+        saida.replaceChildren(msg('err', 'Informe sua senha atual para confirmar a alteração do e-mail.'));
+        senhaEmail.input.focus();
+        return;
+      }
+      if (!trocouEmail && !trocouDados) {
+        saida.replaceChildren(msg('info', 'Nenhuma alteração pendente.'));
+        return;
+      }
+
       saida.replaceChildren(msg('info', 'Salvando…'));
       try {
-        const atualizado = await api('/session/profile', {
-          method: 'PATCH',
-          body: JSON.stringify({ name: valor, identifier: identificador.input.value.trim() }),
-        }) as Perfil;
+        let atualizado: Perfil = perfil;
+        if (trocouEmail) {
+          atualizado = await api('/session/email', {
+            method: 'POST',
+            body: JSON.stringify({
+              current_password: senhaEmail.input.value,
+              new_email: valorEmail,
+            }),
+          }) as Perfil;
+        }
+        if (trocouDados) {
+          atualizado = await api('/session/profile', {
+            method: 'PATCH',
+            body: JSON.stringify({ name: valorNome, identifier: valorIdentificador }),
+          }) as Perfil;
+        }
+        atualizarCache(atualizado);
+        toast(trocouEmail ? 'E-mail e perfil atualizados' : 'Perfil atualizado');
+        if (trocouEmail) {
+          atualizar();
+          return;
+        }
+        perfil.name = atualizado.name;
+        perfil.identifier = atualizado.identifier;
         nome.input.value = atualizado.name;
         identificador.input.value = atualizado.identifier;
-        atualizarCache(atualizado);
         saida.replaceChildren(msg('ok', 'Perfil atualizado.'));
-        toast('Perfil atualizado');
       } catch (error) {
         saida.replaceChildren(msg('err', mensagemDeErro(error, 'Não foi possível salvar o perfil.')));
       }
     })();
   };
   return card('Dados pessoais', h('form', { class: 'col', novalidate: true, onsubmit: salvar },
-    saida, nome.raiz, email.raiz, identificador.raiz,
+    saida, nome.raiz, email.raiz, blocoSenhaEmail, identificador.raiz,
     h('div', { class: 'field' }, h('span', { class: 'label' }, 'Instituição'), h('span', null, instituicao),
       h('span', { class: 'hint' }, 'Definida pela administração acadêmica; fale com ela para corrigir.')),
     btn('Salvar alterações', undefined, { tipo: 'primary', type: 'submit' })));

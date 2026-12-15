@@ -10,7 +10,7 @@ from django.test import SimpleTestCase
 from django.urls import resolve
 from rest_framework.test import APIRequestFactory
 
-from apps.core.models import LegacyAlert, LegacyQuestion, LegacyTicket
+from apps.core.models import LegacyAlert, LegacyQuestion, LegacyTicket, LegacyUser
 from apps.core.support import (
     AlertData,
     AlertDetail,
@@ -105,7 +105,7 @@ class TicketContractTests(SimpleTestCase):
     def test_empty_admin_update_does_not_touch_the_legacy_timestamp(self):
         ticket = LegacyTicket(
             id=12,
-            users_email_id="aluno@example.invalid",
+            user=LegacyUser(id=1, email="aluno@example.invalid"),
             datetime=datetime(2026, 1, 2, 3, 4, 5),
             type=0,
             status=0,
@@ -118,7 +118,7 @@ class TicketContractTests(SimpleTestCase):
     def test_ticket_serializes_legacy_names_and_owner(self):
         ticket = LegacyTicket(
             id=11,
-            users_email_id="aluno@example.invalid",
+            user=LegacyUser(id=1, email="aluno@example.invalid"),
             datetime=datetime(2026, 1, 2, 3, 4, 5),
             type=2,
             status=0,
@@ -163,7 +163,7 @@ class AlertContractTests(SimpleTestCase):
             type=2,
             offering_id=None,
             recipients=0,
-            user_email_id="admin@example.invalid",
+            user=LegacyUser(id=2, email="admin@example.invalid"),
             valid=date(2026, 12, 31),
             title="Manutenção",
             message="O envio ficará indisponível.",

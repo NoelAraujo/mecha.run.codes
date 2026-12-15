@@ -48,8 +48,8 @@ def lock_attempt(token):
         cursor.execute("SELECT pg_advisory_xact_lock(%s)", [lock_id])
 
 
-def lock_student_exercise(exercise_id: int, email: str) -> None:
-    digest = sha256(f"limit:{exercise_id}:{email}".encode()).digest()
+def lock_student_exercise(exercise_id: int, user_id: int) -> None:
+    digest = sha256(f"limit:{exercise_id}:{user_id}".encode()).digest()
     lock_id = int.from_bytes(digest[:8], "big", signed=True)
     with connection.cursor() as cursor:
         cursor.execute("SELECT pg_advisory_xact_lock(%s)", [lock_id])
@@ -69,12 +69,12 @@ def notify_submission_queued(payload: str) -> None:
         )
 
 
-def enforce_submission_limit(exercise_id: int, email: str) -> None:
+def enforce_submission_limit(exercise_id: int, user_id: int) -> None:
     limit = exercise_submission_limit(exercise_id)
     if limit is None:
         return
     used = LegacySubmission.objects.filter(
-        exercise_id=exercise_id, user_email_id=email
+        exercise_id=exercise_id, user_id=user_id
     ).count()
     if used >= limit:
         raise ValidationError(
@@ -151,10 +151,10 @@ class UploadView(AcademicView):
                 fsync(staged.fileno())
                 # The row becomes visible to the engine only after the file is published.
                 with transaction.atomic():
-                    lock_student_exercise(pk, access.email)
+                    lock_student_exercise(pk, access.user_id)
                     lock_attempt(token)
                     previous = LegacySubmission.objects.filter(
-                        user_email_id=access.email, exercise_id=pk, hash=token
+                        user_id=access.user_id, exercise_id=pk, hash=token
                     ).first()
                     if previous:
                         if previous.aws_key != key:
@@ -166,7 +166,7 @@ class UploadView(AcademicView):
                         raise ValidationError(
                             {"file": "Este exercício está fechado para entregas."}
                         )
-                    enforce_submission_limit(pk, access.email)
+                    enforce_submission_limit(pk, access.user_id)
                     if is_zip:
                         profile_exercise = (
                             exercise.real_id if exercise.ghost else exercise.pk
@@ -185,7 +185,7 @@ class UploadView(AcademicView):
                             raise ValidationError({"file": str(error)}) from error
                     temporary.replace(target)
                     submission = LegacySubmission.objects.create(
-                        user_email_id=access.email,
+                        user_id=access.user_id,
                         exercise_id=pk,
                         commit_time=Now(),
                         status=7 if exercise.type == 1 else 0,

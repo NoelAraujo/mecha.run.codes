@@ -17,6 +17,7 @@ from rest_framework.response import Response
 
 from .academic import AcademicView
 from .models import LegacySubmission, LegacyUniversity, LegacyUser
+from .smtp_config import get_effective_smtp_config, open_runtime_smtp_connection
 from .teaching import UniversityList
 from .teaching_results import TeachingSubmissionData
 
@@ -65,11 +66,13 @@ def send_invitation(account):
         "token": default_token_generator.make_token(account),
     }
     try:
+        effective = get_effective_smtp_config()
         send_mail(
             render_to_string("core/invite_subject.txt", context).strip(),
             render_to_string("core/invite_email.txt", context),
-            None,
+            effective.from_email or settings.DEFAULT_FROM_EMAIL,
             [account.email],
+            connection=open_runtime_smtp_connection(effective, fail_silently=False),
         )
     except OSError as error:
         raise MailUnavailable from error
@@ -152,7 +155,7 @@ class AdminAccountDetail(AdministrationView):
             if actor not in administrators:
                 raise PermissionDenied
             account = get_object_or_404(
-                LegacyUser.objects.select_for_update(), pk=email
+                LegacyUser.objects.select_for_update(), email=email
             )
             data = AccountData(account, data=request.data, partial=True)
             data.is_valid(raise_exception=True)

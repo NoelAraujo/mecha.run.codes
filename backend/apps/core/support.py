@@ -220,9 +220,9 @@ class TicketListCreate(APIView):
     @extend_schema(responses=TicketData(many=True))
     def get(self, request):
         account = support_account(request)
-        tickets = LegacyTicket.objects.select_related("users_email")
+        tickets = LegacyTicket.objects.select_related("user")
         if not is_admin_account(account):
-            tickets = tickets.filter(users_email_id=account.email)
+            tickets = tickets.filter(user_id=account.id)
         tickets = tickets.order_by("status", "priority", "-datetime")
         return Response(TicketData(tickets[:SUPPORT_LIST_LIMIT], many=True).data)
 
@@ -232,7 +232,7 @@ class TicketListCreate(APIView):
         data = TicketCreateData(data=request.data)
         data.is_valid(raise_exception=True)
         ticket = LegacyTicket.objects.create(
-            users_email=account,
+            user=account,
             datetime=timezone.now(),
             status=0,
             solved=False,
@@ -247,10 +247,10 @@ class TicketDetail(APIView):
     def get_object(self, request, pk):
         account = support_account(request)
         ticket = get_object_or_404(
-            LegacyTicket.objects.select_related("users_email"), pk=pk
+            LegacyTicket.objects.select_related("user"), pk=pk
         )
         admin = is_admin_account(account)
-        if not admin and ticket.users_email_id != account.email:
+        if not admin and ticket.user_id != account.id:
             # Do not disclose tickets owned by another student.
             raise Http404
         return ticket, admin
@@ -326,7 +326,9 @@ class AlertListCreate(APIView):
     @extend_schema(responses=AlertData(many=True))
     def get(self, request):
         account = support_account(request)
-        alerts = visible_alerts(account).order_by("-valid", "-id")
+        alerts = (
+            visible_alerts(account).select_related("user").order_by("-valid", "-id")
+        )
         return Response(AlertData(alerts[:SUPPORT_LIST_LIMIT], many=True).data)
 
     @extend_schema(request=AlertData, responses={201: AlertData})
@@ -334,7 +336,7 @@ class AlertListCreate(APIView):
         account = support_account(request)
         data = AlertData(data=request.data)
         data.is_valid(raise_exception=True)
-        alert = data.save(user_email=account)
+        alert = data.save(user=account)
         return Response(AlertData(alert).data, status=201)
 
     def get_permissions(self):

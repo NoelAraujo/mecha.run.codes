@@ -29,6 +29,7 @@ from rest_framework.response import Response
 
 from .academic import AcademicView
 from .models import LegacyEnrollment, LegacyOffering, OfferingMail
+from .smtp_config import get_effective_smtp_config, open_runtime_smtp_connection
 from .teaching import require_teacher
 
 SMTP_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
@@ -51,6 +52,8 @@ def delivery_backend() -> str | None:
     backend = settings.EMAIL_BACKEND
     if backend == LOCMEM_BACKEND:
         return "locmem"
+    if get_effective_smtp_config().configured:
+        return "smtp"
     if backend == SMTP_BACKEND and getattr(settings, "RUNCODES_SMTP_ENABLED", False):
         return "smtp"
     return None
@@ -70,12 +73,12 @@ def class_recipients(offering_id: int) -> list[str]:
     """
     emails = (
         LegacyEnrollment.objects.filter(
-            offering_id=offering_id, user_email__confirmed=True
+            offering_id=offering_id, user__confirmed=True
         )
         .exclude(banned=True)
-        .exclude(user_email__email__icontains=LEGACY_TEST_DOMAIN)
-        .order_by("user_email_id")
-        .values_list("user_email_id", flat=True)
+        .exclude(user__email__icontains=LEGACY_TEST_DOMAIN)
+        .order_by("user__email")
+        .values_list("user__email", flat=True)
     )
     return list(dict.fromkeys(emails))
 
@@ -145,14 +148,18 @@ def deliver(record: OfferingMail) -> tuple[int, list[str]]:
     """Try each recipient separately; return delivered count and failures."""
     delivered = 0
     failures: list[str] = []
+    effective = get_effective_smtp_config()
+    sender = effective.from_email or settings.DEFAULT_FROM_EMAIL
+    conn = open_runtime_smtp_connection(effective, fail_silently=False)
     for recipient in record.recipients:
         try:
             sent = send_mail(
                 record.subject,
                 record.message,
-                None,
+                sender,
                 [recipient],
                 fail_silently=False,
+                connection=conn,
             )
         except (OSError, smtplib.SMTPException) as error:
             failures.append(f"{recipient}: {str(error)[:MAX_ERROR]}")

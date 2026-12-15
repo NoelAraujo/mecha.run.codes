@@ -234,7 +234,7 @@ class AdministrationStatistics(AdministrationView):
                     "administrators": users.filter(confirmed=True, type__gte=3).count(),
                     "by_type": list(
                         users.values("type")
-                        .annotate(count=Count("email"))
+                        .annotate(count=Count("id"))
                         .order_by("type")
                     ),
                 },
@@ -263,7 +263,7 @@ class AdministrationStatistics(AdministrationView):
                         .order_by("status")
                     ),
                     "recent": RecentSubmissionData(
-                        submissions.select_related("exercise").order_by(
+                        submissions.select_related("exercise", "user").order_by(
                             "-commit_time", "-id"
                         )[:20],
                         many=True,

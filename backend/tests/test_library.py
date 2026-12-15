@@ -253,14 +253,14 @@ class PublicScopeTests(SimpleTestCase):
             patch("apps.core.teaching_reuse.LegacyExercise.objects", exercises),
             patch("apps.core.teaching_reuse.LegacyEnrollment.objects", enrollments),
         ):
-            available_sources(OfferingAccess("professor@example.invalid", 2))
+            available_sources(OfferingAccess("professor@example.invalid", 2, user_id=7))
 
         self.assertEqual(
             enrollments.calls[0],
             (
                 (),
                 {
-                    "user_email_id": "professor@example.invalid",
+                    "user_id": 7,
                     "role": 2,
                     "banned": False,
                 },
@@ -287,7 +287,7 @@ class PublicScopeTests(SimpleTestCase):
     def test_teachable_offerings_lists_only_classes_where_the_user_teaches(self):
         offerings = Recorder()
         enrollments = Recorder(result="teacher-offerings")
-        account = SimpleNamespace(email="professor@example.invalid", type=0)
+        account = SimpleNamespace(id=7, email="professor@example.invalid", type=0)
         with (
             patch("apps.core.library.LegacyOffering.objects", offerings),
             patch("apps.core.library.LegacyEnrollment.objects", enrollments),
@@ -300,7 +300,7 @@ class PublicScopeTests(SimpleTestCase):
             (
                 (),
                 {
-                    "user_email_id": "professor@example.invalid",
+                    "user_id": 7,
                     "role": 2,
                     "banned": False,
                 },
@@ -498,7 +498,7 @@ class CopyCoreTests(SimpleTestCase):
             markdown=True,
         )
         offering = SimpleNamespace(pk=3)
-        access = OfferingAccess("professor@example.invalid", 2)
+        access = OfferingAccess("professor@example.invalid", 2, user_id=7)
         sources = Recorder(result=original)
         exercises = FakeManager()
         allowed = FakeAllowedFiles([10, 11])
@@ -536,7 +536,7 @@ class CopyCoreTests(SimpleTestCase):
             [
                 {
                     "offering": offering,
-                    "user_email": "professor@example.invalid",
+                    "user_id": 7,
                     "title": "Soma",
                     "description": "Some dois inteiros.",
                     "type": 0,

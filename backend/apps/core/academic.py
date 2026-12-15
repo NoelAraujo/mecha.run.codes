@@ -186,7 +186,7 @@ class AcademicView(APIView):
 
     def account(self, request):
         return get_object_or_404(
-            LegacyUser.objects.only("email", "type", "confirmed"),
+            LegacyUser.objects.only("id", "email", "type", "confirmed"),
             email=request.user.get_username(),
             confirmed=True,
         )
@@ -283,7 +283,7 @@ class OfferingListView(AcademicView):
         offerings = LegacyOffering.objects.all()
         if account.type < 3:
             offerings = offerings.filter(
-                pk__in=LegacyEnrollment.objects.filter(user_email=account)
+                pk__in=LegacyEnrollment.objects.filter(user_id=account.id)
                 .exclude(banned=True)
                 .values("offering_id")
             )
@@ -318,7 +318,7 @@ class SubmissionHistoryView(AcademicView):
         if not access.can_read_offering():
             raise Http404
         records = LegacySubmission.objects.filter(
-            exercise_id=pk, user_email_id=access.email
+            exercise_id=pk, user_id=access.user_id
         )
         return Response(
             SubmissionData(
@@ -445,7 +445,6 @@ class CaseData(serializers.ModelSerializer):
         group = case_group(result.exercise_case_id)
         return group["weight"] if group else 1
 
-    @extend_schema_field(OpenApiTypes.OBJECT)
     def get_ctest_summary(self, result) -> dict[str, object] | None:
         """Expose only bounded CTest diagnostics to staff, never its raw text."""
         if not self.staff() or not isinstance(result.status_message, str):

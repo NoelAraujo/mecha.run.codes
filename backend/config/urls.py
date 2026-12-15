@@ -44,7 +44,11 @@ from apps.core.library import (
     PublicExercises,
 )
 from apps.core.operations import AdministrationStatistics, AuditLogs, MailLogs
-from apps.core.profile import SessionPasswordView, SessionProfileView
+from apps.core.profile import (
+    SessionEmailView,
+    SessionPasswordView,
+    SessionProfileView,
+)
 from apps.core.prompt_review import ExercisePromptReviewView, SubmissionPromptReviewView
 from apps.core.recovery import RecoveryView, reset_password
 from apps.core.reference_preflight import ReferencePreflightView
@@ -114,6 +118,7 @@ from apps.core.teaching_jobs import (
     TeachingJobRetry,
     TeachingJobs,
 )
+from apps.core.smtp_config import AdminSmtpConfigView, AdminSmtpTestView
 from apps.core.teaching_mail import TeachingMail
 from apps.core.teaching_results import (
     ExerciseResults,
@@ -146,6 +151,8 @@ urlpatterns = [
     ),
     path("api/v1/administration/accounts/<path:email>", AdminAccountDetail.as_view()),
     path("api/v1/administration/activity", AdminActivity.as_view()),
+    path("api/v1/administration/smtp", AdminSmtpConfigView.as_view()),
+    path("api/v1/administration/smtp/test", AdminSmtpTestView.as_view()),
     path(
         "api/v1/offerings/<int:pk>/teaching/statistics/history",
         OfferingHistoryStatistics.as_view(),
@@ -314,6 +321,11 @@ urlpatterns = [
         "api/v1/session/password",
         SessionPasswordView.as_view(),
         name="session-password",
+    ),
+    path(
+        "api/v1/session/email",
+        SessionEmailView.as_view(),
+        name="session-email",
     ),
     path("api/v1/session/reset", reset_password, name="reset-password"),
     path("api/v1/session/google", google_login, name="google-login"),

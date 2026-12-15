@@ -232,7 +232,7 @@ class Postgres(DataProvider):
     async def fetch_commits_in_queue(self) -> list[Commit]:
         query = (
             "SELECT com.id"
-            "     , com.user_email"
+            "     , usr.email"
             "     , com.exercise_id"
             "     , com.status"
             "     , com.hash"
@@ -258,10 +258,12 @@ class Postgres(DataProvider):
             "             WHERE exe2.id = exe.REAL_ID)"
             "       END AS real_offering_id"
             " FROM commits AS com,"
+            "      users AS usr,"
             "      exercises AS exe,"
             "      offerings AS off"
             " WHERE exe.offering_id = off.id"
             "   AND com.exercise_id = exe.id"
+            "   AND com.user_id = usr.id"
             "   AND status = %s"
             " ORDER BY com.commit_time ASC, com.id ASC"
         )
@@ -303,7 +305,6 @@ class Postgres(DataProvider):
     async def _update_commit(self, cursor: psycopg.AsyncCursor, commit: Commit) -> None:
         query = (
             "UPDATE commits SET"
-            " user_email = %s,"
             " exercise_id = %s,"
             " status = %s,"
             " hash = %s,"
@@ -326,7 +327,6 @@ class Postgres(DataProvider):
         compiled_error = base64.b64encode(compiled_error).decode("utf8")
 
         data = (
-            commit.user_email,
             commit.exercise_id,
             commit.status,
             commit.commit_hash,

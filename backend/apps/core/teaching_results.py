@@ -31,7 +31,11 @@ class ExerciseResults(AcademicView):
         exercise = get_object_or_404(LegacyExercise, pk=pk)
         if not self.access(request, exercise.offering_id).can_manage_offering():
             raise Http404
-        return LegacySubmission.objects.filter(exercise=exercise).order_by("-id")
+        return (
+            LegacySubmission.objects.filter(exercise=exercise)
+            .select_related("user")
+            .order_by("-id")
+        )
 
     @extend_schema(responses=TeachingSubmissionData(many=True))
     def get(self, request, pk):

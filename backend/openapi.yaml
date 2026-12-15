@@ -514,6 +514,90 @@ paths:
               schema:
                 $ref: '#/components/schemas/PaginatedMailLogDataList'
           description: ''
+  /api/v1/administration/smtp:
+    get:
+      operationId: v1_administration_smtp_retrieve
+      description: Consulta, salva ou remove a configuração de SMTP gerenciada pela
+        administração.
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SmtpConfigResponse'
+          description: ''
+    put:
+      operationId: v1_administration_smtp_update
+      description: Consulta, salva ou remove a configuração de SMTP gerenciada pela
+        administração.
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SmtpConfigInput'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/SmtpConfigInput'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/SmtpConfigInput'
+        required: true
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SmtpConfigResponse'
+          description: ''
+    delete:
+      operationId: v1_administration_smtp_destroy
+      description: Remove o override salvo no banco e volta a usar as variáveis de
+        ambiente.
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/administration/smtp/test:
+    post:
+      operationId: v1_administration_smtp_test_create
+      description: Testa a conexão SMTP efetiva ou envia um e-mail real de verificação.
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SmtpTestInput'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/SmtpTestInput'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/SmtpTestInput'
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SmtpTestResponse'
+          description: ''
   /api/v1/administration/statistics:
     get:
       operationId: v1_administration_statistics_retrieve
@@ -3280,6 +3364,35 @@ paths:
               schema:
                 $ref: '#/components/schemas/SessionConfig'
           description: ''
+  /api/v1/session/email:
+    post:
+      operationId: v1_session_email_create
+      description: Altera o e-mail da conta mantendo ``users.id``, histórico e sessão
+        ativa.
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmailChangeData'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/EmailChangeData'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/EmailChangeData'
+        required: true
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProfileData'
+          description: ''
   /api/v1/session/login:
     post:
       operationId: v1_session_login_create
@@ -4418,27 +4531,6 @@ components:
       required:
       - applied
       - errors
-    BundleCommentData:
-      type: object
-      properties:
-        id:
-          type: integer
-          readOnly: true
-        author_email:
-          type: string
-          format: email
-          maxLength: 254
-        text:
-          type: string
-        created_at:
-          type: string
-          format: date-time
-          readOnly: true
-      required:
-      - author_email
-      - created_at
-      - id
-      - text
     BundleSubmissionData:
       type: object
       properties:
@@ -4476,14 +4568,10 @@ components:
           nullable: true
           readOnly: true
         cases:
-          type: array
-          items:
-            $ref: '#/components/schemas/CaseData'
+          type: string
           readOnly: true
         comments:
-          type: array
-          items:
-            $ref: '#/components/schemas/BundleCommentData'
+          type: string
           readOnly: true
       required:
       - cases
@@ -4555,10 +4643,7 @@ components:
           type: string
           readOnly: true
         ctest_summary:
-          type: object
-          additionalProperties: {}
-          description: Expose only bounded CTest diagnostics to staff, never its raw
-            text.
+          type: string
           readOnly: true
         test_group:
           type: object
@@ -4997,6 +5082,19 @@ components:
       description: |-
         * `smtp` - smtp
         * `locmem` - locmem
+    EmailChangeData:
+      type: object
+      properties:
+        current_password:
+          type: string
+          writeOnly: true
+        new_email:
+          type: string
+          format: email
+          maxLength: 255
+      required:
+      - current_password
+      - new_email
     EnrollmentCodeInput:
       type: object
       properties:
@@ -5478,7 +5576,7 @@ components:
           type: integer
           readOnly: true
         kind:
-          $ref: '#/components/schemas/TeachingJobKindEnum'
+          $ref: '#/components/schemas/Kind08dEnum'
         status:
           type: string
           readOnly: true
@@ -5526,7 +5624,7 @@ components:
           type: integer
           readOnly: true
         kind:
-          $ref: '#/components/schemas/TeachingJobKindEnum'
+          $ref: '#/components/schemas/Kind08dEnum'
         status:
           type: string
           readOnly: true
@@ -5577,9 +5675,19 @@ components:
       type: object
       properties:
         kind:
-          $ref: '#/components/schemas/TeachingJobKindEnum'
+          $ref: '#/components/schemas/Kind08dEnum'
       required:
       - kind
+    Kind08dEnum:
+      enum:
+      - regrade
+      - export
+      - import
+      type: string
+      description: |-
+        * `regrade` - Regrade
+        * `export` - Export
+        * `import` - Import
     LanguageEnum:
       enum:
       - c
@@ -5696,6 +5804,14 @@ components:
       - opened
       - total
       - unopened
+    ModeEnum:
+      enum:
+      - check_only
+      - send
+      type: string
+      description: |-
+        * `check_only` - check_only
+        * `send` - send
     NullEnum:
       enum:
       - null
@@ -6655,6 +6771,132 @@ components:
       required:
       - email
       - password
+    SmtpConfigInput:
+      type: object
+      properties:
+        host:
+          type: string
+          maxLength: 255
+        port:
+          type: integer
+          maximum: 65535
+          minimum: 1
+          default: 587
+        username:
+          type: string
+          default: ''
+          maxLength: 255
+        password:
+          type: string
+          writeOnly: true
+          maxLength: 512
+        clear_password:
+          type: boolean
+          default: false
+        use_tls:
+          type: boolean
+          default: true
+        use_ssl:
+          type: boolean
+          default: false
+        from_email:
+          type: string
+          default: ''
+          maxLength: 255
+        timeout:
+          type: integer
+          maximum: 120
+          minimum: 1
+          default: 15
+      required:
+      - host
+    SmtpConfigResponse:
+      type: object
+      properties:
+        source:
+          $ref: '#/components/schemas/SourceEnum'
+        configured:
+          type: boolean
+        host:
+          type: string
+        port:
+          type: integer
+        username:
+          type: string
+        has_password:
+          type: boolean
+        use_tls:
+          type: boolean
+        use_ssl:
+          type: boolean
+        from_email:
+          type: string
+        timeout:
+          type: integer
+        updated_at:
+          type: string
+          format: date-time
+          nullable: true
+        updated_by:
+          type: string
+      required:
+      - configured
+      - from_email
+      - has_password
+      - host
+      - port
+      - source
+      - timeout
+      - updated_at
+      - updated_by
+      - use_ssl
+      - use_tls
+      - username
+    SmtpTestInput:
+      type: object
+      properties:
+        check_only:
+          type: boolean
+          default: false
+        recipient:
+          oneOf:
+          - type: string
+            format: email
+            default: ''
+          - type: string
+            maxLength: 0
+    SmtpTestResponse:
+      type: object
+      properties:
+        ok:
+          type: boolean
+        mode:
+          $ref: '#/components/schemas/ModeEnum'
+        source:
+          $ref: '#/components/schemas/SourceEnum'
+        host:
+          type: string
+        port:
+          type: integer
+        detail:
+          type: string
+      required:
+      - detail
+      - host
+      - mode
+      - ok
+      - port
+      - source
+    SourceEnum:
+      enum:
+      - database
+      - env
+      - none
+      type: string
+      description: |-
+        * `database` - database
+        * `env` - env
+        * `none` - none
     StateEnum:
       enum:
       - draft
@@ -6867,16 +7109,6 @@ components:
       required:
       - courses
       - universities
-    TeachingJobKindEnum:
-      enum:
-      - regrade
-      - export
-      - import
-      type: string
-      description: |-
-        * `regrade` - Regrade
-        * `export` - Export
-        * `import` - Import
     TeachingProfileData:
       type: object
       properties:

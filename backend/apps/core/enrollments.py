@@ -55,7 +55,7 @@ class EnrollmentByCode(AcademicView):
                     }
                 )
             membership = LegacyEnrollment.objects.filter(
-                offering=offering, user_email=account
+                offering=offering, user=account
             ).first()
             if membership is not None:
                 if membership.banned:
@@ -73,6 +73,6 @@ class EnrollmentByCode(AcademicView):
             ):
                 raise ValidationError({"detail": "A turma atingiu o limite de alunos."})
             LegacyEnrollment.objects.create(
-                offering=offering, user_email=account, role=0, banned=False
+                offering=offering, user=account, role=0, banned=False
             )
         return Response(OfferingData(offering).data, status=201)

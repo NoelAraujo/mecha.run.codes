@@ -85,7 +85,6 @@ SPECTACULAR_SETTINGS = {
         "AlertTypeEnum": "apps.core.support.ALERT_TYPES",
         "AlertRecipientsEnum": "apps.core.support.ALERT_RECIPIENTS",
         "OfferingMailStatusEnum": "apps.core.models.OfferingMail.Status",
-        "TeachingJobKindEnum": "apps.core.models.TeachingJob.Kind",
         "ActionPlanKindEnum": "apps.core.models.ActionPlan.Kind",
         "ActionPlanStatusEnum": "apps.core.models.ActionPlan.Status",
     },
@@ -110,10 +109,12 @@ EMAIL_PORT = int(os.environ.get("RUNCODES_SMTP_PORT", "25"))
 EMAIL_HOST_USER = os.environ.get("RUNCODES_SMTP_USER", "")
 EMAIL_HOST_PASSWORD = os.environ.get("RUNCODES_SMTP_PASSWORD", "")
 EMAIL_USE_TLS = os.environ.get("RUNCODES_SMTP_TLS", "0") == "1"
-EMAIL_TIMEOUT = 5
+EMAIL_USE_SSL = os.environ.get("RUNCODES_SMTP_SSL", "0") == "1"
+EMAIL_TIMEOUT = max(1, int(os.environ.get("RUNCODES_SMTP_TIMEOUT", "10")))
 DEFAULT_FROM_EMAIL = os.environ.get(
     "RUNCODES_FROM_EMAIL", "mecha.run.codes@example.invalid"
 )
+SERVER_EMAIL = DEFAULT_FROM_EMAIL
 AUTH_PASSWORD_VALIDATORS = [
     {
         "NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"

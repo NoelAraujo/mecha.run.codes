@@ -40,9 +40,7 @@ from apps.core.token_auth import (
 def _req(method: str, path: str, data=None, *, auth_header: str = "", user=None):
     factory = APIRequestFactory()
     extra = {"HTTP_AUTHORIZATION": auth_header} if auth_header else {}
-    req = getattr(factory, method)(
-        path, data if data is not None else {}, format="json", **extra
-    )
+    req = getattr(factory, method)(path, data if data is not None else {}, format="json", **extra)
     if user is not None:
         force_authenticate(req, user=user)
     return req
@@ -55,9 +53,7 @@ class TokenAuthAndPkceTests(SimpleTestCase):
         self.assertEqual(raw[:12], prefix)
         self.assertEqual(hash_secret(raw), digest)
         self.assertNotEqual(raw, digest)
-        self.assertEqual(
-            VALID_TOKEN_SCOPES, ("read", "drafts:write", "validate", "publish")
-        )
+        self.assertEqual(VALID_TOKEN_SCOPES, ("read", "drafts:write", "validate", "publish"))
 
     def test_pkce_s256_and_loopback_redirect_validation(self):
         verifier = "verifier-with-enough-entropy-0123456789abcdef"
@@ -79,6 +75,8 @@ class TokenAuthAndPkceTests(SimpleTestCase):
         raw, prefix, digest = generate_api_token()
         token_record = SimpleNamespace(
             pk=1,
+            user_id=7,
+            user=SimpleNamespace(id=7, email="prof@example.invalid", confirmed=True),
             user_email="prof@example.invalid",
             prefix=prefix,
             token_hash=digest,
@@ -90,22 +88,18 @@ class TokenAuthAndPkceTests(SimpleTestCase):
         )
         auth = BearerTokenAuthentication()
         req = _req("get", "/api/v1/offerings", auth_header=f"Bearer {raw}")
-        with (
-            patch("apps.core.token_auth.ApiToken.objects.filter") as mock_filter,
-            patch("apps.core.token_auth.LegacyUser.objects.filter") as mock_users,
-        ):
-            mock_filter.return_value.filter.return_value.first.return_value = (
+        with patch("apps.core.token_auth.ApiToken.objects.select_related") as mock_sr:
+            mock_sr.return_value.filter.return_value.filter.return_value.first.return_value = (
                 token_record
             )
-            mock_users.return_value.exists.return_value = True
             principal, token = auth.authenticate(req)
         self.assertEqual(principal.get_username(), "prof@example.invalid")
         self.assertTrue(principal.is_authenticated)
         self.assertEqual(token, token_record)
 
         revoked_req = _req("get", "/api/v1/offerings", auth_header=f"Bearer {raw}")
-        with patch("apps.core.token_auth.ApiToken.objects.filter") as mock_filter:
-            mock_filter.return_value.filter.return_value.first.return_value = None
+        with patch("apps.core.token_auth.ApiToken.objects.select_related") as mock_sr:
+            mock_sr.return_value.filter.return_value.filter.return_value.first.return_value = None
             with self.assertRaises(AuthenticationFailed):
                 auth.authenticate(revoked_req)
 
@@ -141,9 +135,7 @@ class TokenAuthAndPkceTests(SimpleTestCase):
 
 class OfferingProgressAndActionPlanTests(SimpleTestCase):
     def test_offering_progress_returns_404_for_outsider(self):
-        user = SimpleNamespace(
-            is_authenticated=True, get_username=lambda: "x@example.invalid"
-        )
+        user = SimpleNamespace(is_authenticated=True, get_username=lambda: "x@example.invalid")
         with patch.object(
             OfferingProgressView,
             "access",
@@ -174,17 +166,12 @@ class OfferingProgressAndActionPlanTests(SimpleTestCase):
             state=ExerciseList.State.DRAFT,
             revision=3,
         )
-        user = SimpleNamespace(
-            is_authenticated=True, get_username=lambda: "prof@example.invalid"
-        )
+        user = SimpleNamespace(is_authenticated=True, get_username=lambda: "prof@example.invalid")
         with (
             patch("apps.core.action_plans.transaction.atomic"),
             patch("apps.core.action_plans.ActionPlan.objects") as mock_plans,
             patch("apps.core.action_plans.ExerciseList.objects") as mock_lists,
-            patch(
-                "apps.core.action_plans.get_object_or_404",
-                side_effect=[plan, exercise_list],
-            ),
+            patch("apps.core.action_plans.get_object_or_404", side_effect=[plan, exercise_list]),
             patch.object(
                 ActionPlanApprove,
                 "access",

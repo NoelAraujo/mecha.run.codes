@@ -1695,7 +1695,7 @@
   rota("/planos/:id", ({ id }) => {
     const planId = id ?? "";
     const area = h("div", { class: "col" }, esqueleto("Carregando plano\u2026", esqueletoTabela(3, 3)));
-    async function carregar5() {
+    async function carregar6() {
       try {
         const plano = await api(`/action-plans/${planId}`);
         const itens = plano.summary.items ?? [];
@@ -1711,7 +1711,7 @@
                 await api(`/action-plans/${planId}/approve`, { method: "POST", body: JSON.stringify({}) });
                 await hydrateReal();
                 toast("Plano aprovado e lista publicada");
-                await carregar5();
+                await carregar6();
               } catch (error) {
                 erro2.replaceChildren(msg("err", error instanceof Error ? error.message : "N\xE3o foi poss\xEDvel aprovar o plano."));
                 botaoAprovar.disabled = false;
@@ -1737,7 +1737,7 @@
         area.replaceChildren(msg("err", error instanceof Error ? error.message : "Plano n\xE3o encontrado ou sem permiss\xE3o."));
       }
     }
-    void carregar5();
+    void carregar6();
     return { titulo: "Revis\xE3o e aprova\xE7\xE3o de plano", estreita: true, corpo: area };
   });
 
@@ -1753,14 +1753,37 @@
     const usuario3 = usuarioAtual();
     if (!usuario3) return;
     usuario3.nome = perfil.name;
+    usuario3.email = perfil.email;
     usuario3.nusp = perfil.identifier;
     usuario3.universidade = perfil.university?.abbreviation ?? "";
   }
   function formDados(perfil) {
     const nome = campo({ id: "perfil-nome", rotulo: "Nome", valor: perfil.name, autocomplete: "name", obrigatorio: true });
-    const email = campo({ id: "perfil-email", rotulo: "E-mail", tipo: "email", valor: perfil.email, dica: "O e-mail \xE9 a chave da conta e n\xE3o pode ser alterado." });
-    email.input.readOnly = true;
-    email.input.setAttribute("aria-readonly", "true");
+    const email = campo({
+      id: "perfil-email",
+      rotulo: "E-mail",
+      tipo: "email",
+      valor: perfil.email,
+      autocomplete: "email",
+      obrigatorio: true,
+      dica: "Voc\xEA pode alterar seu e-mail de acesso diretamente aqui; seu hist\xF3rico \xE9 mantido."
+    });
+    const senhaEmail = campo({
+      id: "perfil-email-senha",
+      rotulo: "Senha atual (para confirmar troca de e-mail)",
+      tipo: "password",
+      autocomplete: "current-password",
+      dica: "Por seguran\xE7a, confirme sua senha atual ao alterar o e-mail."
+    });
+    const blocoSenhaEmail = h("div", { class: "col", style: "display:none" }, senhaEmail.raiz);
+    const emailMudou = () => email.input.value.trim().toLowerCase() !== perfil.email.toLowerCase();
+    const sincronizarConfirmacao = () => {
+      const mudou = emailMudou();
+      blocoSenhaEmail.style.display = mudou ? "" : "none";
+      senhaEmail.input.required = mudou;
+      if (!mudou) senhaEmail.input.value = "";
+    };
+    email.input.addEventListener("input", sincronizarConfirmacao);
     const identificador = campo({
       id: "perfil-identificador",
       rotulo: perfil.identifier_label,
@@ -1772,23 +1795,60 @@
     const salvar2 = (e) => {
       e.preventDefault();
       void (async () => {
-        const valor = nome.input.value.trim();
-        if (!valor) {
+        const valorNome = nome.input.value.trim();
+        const valorEmail = email.input.value.trim().toLowerCase();
+        const valorIdentificador = identificador.input.value.trim();
+        const trocouEmail = valorEmail !== perfil.email.toLowerCase();
+        const trocouDados = valorNome !== perfil.name || valorIdentificador !== perfil.identifier;
+        if (!valorNome) {
           saida.replaceChildren(msg("err", "Informe o nome."));
           nome.input.focus();
           return;
         }
+        if (!valorEmail || !valorEmail.includes("@")) {
+          saida.replaceChildren(msg("err", "Informe um endere\xE7o de e-mail v\xE1lido."));
+          email.input.focus();
+          return;
+        }
+        if (trocouEmail && !senhaEmail.input.value) {
+          sincronizarConfirmacao();
+          saida.replaceChildren(msg("err", "Informe sua senha atual para confirmar a altera\xE7\xE3o do e-mail."));
+          senhaEmail.input.focus();
+          return;
+        }
+        if (!trocouEmail && !trocouDados) {
+          saida.replaceChildren(msg("info", "Nenhuma altera\xE7\xE3o pendente."));
+          return;
+        }
         saida.replaceChildren(msg("info", "Salvando\u2026"));
         try {
-          const atualizado = await api("/session/profile", {
-            method: "PATCH",
-            body: JSON.stringify({ name: valor, identifier: identificador.input.value.trim() })
-          });
+          let atualizado = perfil;
+          if (trocouEmail) {
+            atualizado = await api("/session/email", {
+              method: "POST",
+              body: JSON.stringify({
+                current_password: senhaEmail.input.value,
+                new_email: valorEmail
+              })
+            });
+          }
+          if (trocouDados) {
+            atualizado = await api("/session/profile", {
+              method: "PATCH",
+              body: JSON.stringify({ name: valorNome, identifier: valorIdentificador })
+            });
+          }
+          atualizarCache(atualizado);
+          toast(trocouEmail ? "E-mail e perfil atualizados" : "Perfil atualizado");
+          if (trocouEmail) {
+            atualizar();
+            return;
+          }
+          perfil.name = atualizado.name;
+          perfil.identifier = atualizado.identifier;
           nome.input.value = atualizado.name;
           identificador.input.value = atualizado.identifier;
-          atualizarCache(atualizado);
           saida.replaceChildren(msg("ok", "Perfil atualizado."));
-          toast("Perfil atualizado");
         } catch (error) {
           saida.replaceChildren(msg("err", mensagemDeErro(error, "N\xE3o foi poss\xEDvel salvar o perfil.")));
         }
@@ -1800,6 +1860,7 @@
       saida,
       nome.raiz,
       email.raiz,
+      blocoSenhaEmail,
       identificador.raiz,
       h(
         "div",
@@ -2901,6 +2962,24 @@
       body: JSON.stringify(dados)
     });
   }
+  async function obterConfigSmtp() {
+    return await api("/administration/smtp");
+  }
+  async function salvarConfigSmtp(dados) {
+    return await api("/administration/smtp", {
+      method: "PUT",
+      body: JSON.stringify(dados)
+    });
+  }
+  async function resetarConfigSmtp() {
+    return await api("/administration/smtp", { method: "DELETE" });
+  }
+  async function testarConfigSmtp(dados) {
+    return await api("/administration/smtp/test", {
+      method: "POST",
+      body: JSON.stringify(dados)
+    });
+  }
 
   // src/pages/operacao.ts
   var ADMIN2 = { tipo: "admin" };
@@ -3541,7 +3620,7 @@
         inicio.raiz,
         fim.raiz,
         bucket.raiz,
-        btn("Aplicar filtros", () => carregar5(), { tipo: "primary", ico: "search" })
+        btn("Aplicar filtros", () => carregar6(), { tipo: "primary", ico: "search" })
       ),
       h(
         "div",
@@ -3550,7 +3629,7 @@
         [30, 90, 180, 365].map((dias) => btn(`${dias} dias`, () => {
           inicio.input.value = isoDiasAtras(dias - 1);
           fim.input.value = hoje;
-          carregar5();
+          carregar6();
         }, { cls: "flat" })),
         h("span", { class: "small muted" }, "Per\xEDodo anterior \xE9 calculado com a mesma dura\xE7\xE3o."),
         status
@@ -3673,7 +3752,7 @@
       }
       return h("div", { class: "col", style: "gap:18px" }, blocos);
     };
-    const carregar5 = () => {
+    const carregar6 = () => {
       const filtros = lerFiltros();
       const erro2 = intervaloInvalido(filtros);
       if (erro2) {
@@ -3699,7 +3778,7 @@
             icon("alert", 28),
             h("span", { class: "bold" }, "N\xE3o foi poss\xEDvel carregar o hist\xF3rico"),
             h("span", { class: "small" }, mensagemDaApi(falha, "Tente novamente em instantes.")),
-            btn("Tentar novamente", () => carregar5(), { ico: "refresh" })
+            btn("Tentar novamente", () => carregar6(), { ico: "refresh" })
           ));
         }
       })();
@@ -3710,8 +3789,8 @@
       card("Filtros", controles),
       area
     );
-    carregar5();
-    return { raiz, carregar: carregar5, oferta: oferta?.sel ?? null };
+    carregar6();
+    return { raiz, carregar: carregar6, oferta: oferta?.sel ?? null };
   }
   var consulta = (filtros, global) => {
     const q = new URLSearchParams({ start: filtros.start, end: filtros.end, bucket: filtros.bucket });
@@ -4193,7 +4272,9 @@
       { href: "#/admin/usuarios", icone: "users", titulo: "Contas", detalhe: `${numero3(dados.contas.length)} na listagem \xB7 pap\xE9is, acesso e institui\xE7\xE3o` },
       { href: "#/admin/atividade", icone: "clock", titulo: "Atividade", detalhe: `${numero3(dados.atividade.length)} entrega(s) recente(s)` },
       { href: "#/admin/instituicoes", icone: "shield", titulo: "Institui\xE7\xF5es", detalhe: `${numero3(dados.instituicoes.length)} cadastrada(s)` },
-      { href: "#/admin/disciplinas", icone: "book", titulo: "Disciplinas", detalhe: `${numero3(dados.disciplinas.length)} cadastrada(s)` }
+      { href: "#/admin/disciplinas", icone: "book", titulo: "Disciplinas", detalhe: `${numero3(dados.disciplinas.length)} cadastrada(s)` },
+      { href: "#/admin/smtp", icone: "settings", titulo: "E-mail (SMTP)", detalhe: "Servidor de sa\xEDda, credenciais e teste de envio" },
+      { href: "#/admin/operacao", icone: "chart", titulo: "Opera\xE7\xE3o", detalhe: "Logs de auditoria, e-mails enviados e m\xE9tricas" }
     ];
     return h(
       "div",
@@ -4701,6 +4782,283 @@
     };
   }));
 
+  // src/pages/admin-smtp.ts
+  var LATERAL = { tipo: "admin" };
+  function erroSmtp(erro2, padrao) {
+    const status = typeof erro2 === "object" && erro2 !== null && "status" in erro2 ? Number(erro2.status ?? 0) : 0;
+    if (status === 401) return "A sess\xE3o expirou. Entre novamente para continuar.";
+    if (status === 403) return "Sua conta n\xE3o tem permiss\xE3o de administra\xE7\xE3o nesta instala\xE7\xE3o.";
+    const texto2 = erro2 instanceof Error ? erro2.message.trim() : "";
+    return texto2 && texto2 !== "Failed to fetch" ? texto2 : padrao;
+  }
+  function rotuloOrigem(cfg) {
+    if (cfg.source === "database") return { texto: "Configurado pelo painel", tom: "ok" };
+    if (cfg.source === "env") return { texto: "Configurado via vari\xE1veis de ambiente", tom: "ok" };
+    return { texto: "SMTP n\xE3o configurado", tom: "warn" };
+  }
+  function modoSeguranca(cfg) {
+    if (cfg.use_ssl) return "ssl";
+    if (cfg.use_tls) return "tls";
+    return "none";
+  }
+  function telaSmtp(cfg, recarregar) {
+    const origem2 = rotuloOrigem(cfg);
+    const resumo2 = h(
+      "div",
+      { class: "row", style: "flex-wrap:wrap;gap:8px;align-items:center" },
+      pill(origem2.texto, origem2.tom),
+      cfg.configured ? h("span", { class: "small muted" }, `${cfg.host}:${cfg.port}`) : null,
+      cfg.updated_by ? h("span", { class: "small muted" }, `\xB7 atualizado por ${cfg.updated_by}`) : null
+    );
+    const host = campo({
+      id: "smtp-host",
+      rotulo: "Servidor SMTP (host)",
+      valor: cfg.host,
+      placeholder: "smtp.instituicao.br",
+      obrigatorio: true
+    });
+    const porta = campo({
+      id: "smtp-port",
+      rotulo: "Porta",
+      tipo: "number",
+      valor: String(cfg.port || 587),
+      obrigatorio: true
+    });
+    const seguranca = h(
+      "select",
+      { id: "smtp-security", class: "input" },
+      h("option", { value: "tls", selected: modoSeguranca(cfg) === "tls" }, "STARTTLS (recomendado \xB7 587)"),
+      h("option", { value: "ssl", selected: modoSeguranca(cfg) === "ssl" }, "SSL/TLS impl\xEDcito (465)"),
+      h("option", { value: "none", selected: modoSeguranca(cfg) === "none" }, "Sem criptografia (relay interno \xB7 25)")
+    );
+    seguranca.addEventListener("change", () => {
+      const atual2 = porta.input.value.trim();
+      if (!atual2 || atual2 === "587" || atual2 === "465" || atual2 === "25") {
+        porta.input.value = seguranca.value === "ssl" ? "465" : seguranca.value === "none" ? "25" : "587";
+      }
+    });
+    const campoSeguranca = h(
+      "div",
+      { class: "field" },
+      h("label", { class: "label", for: "smtp-security" }, "Seguran\xE7a"),
+      seguranca,
+      h("span", { class: "hint" }, "STARTTLS usa porta 587; SSL/TLS impl\xEDcito usa porta 465.")
+    );
+    const usuario3 = campo({
+      id: "smtp-user",
+      rotulo: "Usu\xE1rio SMTP",
+      valor: cfg.username,
+      placeholder: "conta@instituicao.br",
+      autocomplete: "off"
+    });
+    const senha = campo({
+      id: "smtp-password",
+      rotulo: "Senha SMTP",
+      tipo: "password",
+      autocomplete: "new-password",
+      placeholder: cfg.has_password ? "Senha j\xE1 configurada \u2014 deixe em branco para manter" : "Digite a senha do SMTP",
+      dica: "Armazenada criptografada no banco; nunca \xE9 exibida novamente ap\xF3s salvar."
+    });
+    const limparSenha = h("input", { type: "checkbox", id: "smtp-clear-password" });
+    const blocoLimpar = cfg.source === "database" && cfg.has_password ? h("label", { class: "row small", style: "gap:6px;cursor:pointer" }, limparSenha, "Remover senha salva") : null;
+    const remetente = campo({
+      id: "smtp-from",
+      rotulo: "Remetente padr\xE3o (From)",
+      valor: cfg.from_email,
+      placeholder: "mecha.run.codes <no-reply@instituicao.br>",
+      dica: "Use um endere\xE7o autorizado pelo seu servidor SMTP."
+    });
+    const timeout = campo({
+      id: "smtp-timeout",
+      rotulo: "Timeout (segundos)",
+      tipo: "number",
+      valor: String(cfg.timeout || 15)
+    });
+    const saidaSalvar = h("div");
+    const salvar2 = (e) => {
+      e.preventDefault();
+      void (async () => {
+        const hostVal = host.input.value.trim();
+        const portVal = Number(porta.input.value);
+        const timeoutVal = Number(timeout.input.value || 15);
+        if (!hostVal) {
+          saidaSalvar.replaceChildren(msg("err", "Informe o servidor SMTP (host)."));
+          host.input.focus();
+          return;
+        }
+        if (!Number.isInteger(portVal) || portVal < 1 || portVal > 65535) {
+          saidaSalvar.replaceChildren(msg("err", "Informe uma porta v\xE1lida entre 1 e 65535."));
+          porta.input.focus();
+          return;
+        }
+        saidaSalvar.replaceChildren(msg("info", "Salvando configura\xE7\xE3o SMTP\u2026"));
+        try {
+          await salvarConfigSmtp({
+            host: hostVal,
+            port: portVal,
+            username: usuario3.input.value.trim(),
+            ...senha.input.value ? { password: senha.input.value } : {},
+            clear_password: limparSenha.checked,
+            use_tls: seguranca.value === "tls",
+            use_ssl: seguranca.value === "ssl",
+            from_email: remetente.input.value.trim(),
+            timeout: Number.isInteger(timeoutVal) && timeoutVal >= 1 ? timeoutVal : 15
+          });
+          toast("Configura\xE7\xE3o SMTP salva");
+          recarregar();
+        } catch (erro2) {
+          saidaSalvar.replaceChildren(msg("err", erroSmtp(erro2, "N\xE3o foi poss\xEDvel salvar a configura\xE7\xE3o SMTP.")));
+        }
+      })();
+    };
+    const resetar = () => {
+      void (async () => {
+        saidaSalvar.replaceChildren(msg("info", "Removendo configura\xE7\xE3o do painel\u2026"));
+        try {
+          await resetarConfigSmtp();
+          toast("Voltou para a configura\xE7\xE3o de ambiente");
+          recarregar();
+        } catch (erro2) {
+          saidaSalvar.replaceChildren(msg("err", erroSmtp(erro2, "N\xE3o foi poss\xEDvel restaurar as vari\xE1veis de ambiente.")));
+        }
+      })();
+    };
+    const destinoTeste = campo({
+      id: "smtp-test-recipient",
+      rotulo: "Destinat\xE1rio do teste",
+      tipo: "email",
+      valor: usuarioAtual()?.email ?? "",
+      placeholder: "seu-email@instituicao.br"
+    });
+    const saidaTeste = h("div");
+    const testarConexao = () => {
+      void (async () => {
+        saidaTeste.replaceChildren(msg("info", "Testando conex\xE3o e autentica\xE7\xE3o SMTP\u2026"));
+        try {
+          const res = await testarConfigSmtp({ check_only: true });
+          saidaTeste.replaceChildren(msg(res.ok ? "ok" : "err", res.detail));
+        } catch (erro2) {
+          saidaTeste.replaceChildren(msg("err", erroSmtp(erro2, "Falha ao testar conex\xE3o SMTP.")));
+        }
+      })();
+    };
+    const enviarTeste = (e) => {
+      e.preventDefault();
+      void (async () => {
+        const dest = destinoTeste.input.value.trim();
+        if (!dest || !dest.includes("@")) {
+          saidaTeste.replaceChildren(msg("err", "Informe um e-mail de destino v\xE1lido."));
+          destinoTeste.input.focus();
+          return;
+        }
+        saidaTeste.replaceChildren(msg("info", `Enviando e-mail de teste para ${dest}\u2026`));
+        try {
+          const res = await testarConfigSmtp({ check_only: false, recipient: dest });
+          saidaTeste.replaceChildren(msg(res.ok ? "ok" : "err", res.detail));
+          if (res.ok) toast("E-mail de teste enviado");
+        } catch (erro2) {
+          saidaTeste.replaceChildren(msg("err", erroSmtp(erro2, "Falha ao enviar e-mail de teste.")));
+        }
+      })();
+    };
+    return h(
+      "div",
+      { class: "col" },
+      card(
+        "Servidor de e-mail (SMTP)",
+        h(
+          "div",
+          { class: "col" },
+          resumo2,
+          h(
+            "form",
+            { class: "col", novalidate: true, onsubmit: salvar2 },
+            saidaSalvar,
+            h(
+              "div",
+              { style: "display:grid;grid-template-columns:minmax(220px,1fr) 120px;gap:12px;align-items:start" },
+              host.raiz,
+              porta.raiz
+            ),
+            h(
+              "div",
+              { style: "display:grid;grid-template-columns:minmax(220px,1fr) 150px;gap:12px;align-items:start" },
+              campoSeguranca,
+              timeout.raiz
+            ),
+            h(
+              "div",
+              { style: "display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;align-items:start" },
+              usuario3.raiz,
+              h("div", { class: "col", style: "gap:6px" }, senha.raiz, blocoLimpar)
+            ),
+            remetente.raiz,
+            h(
+              "div",
+              { class: "row", style: "gap:8px;flex-wrap:wrap" },
+              btn("Salvar configura\xE7\xF5es", void 0, { tipo: "primary", type: "submit" }),
+              cfg.source === "database" ? btn("Usar vari\xE1veis de ambiente", resetar) : null
+            )
+          )
+        )
+      ),
+      card(
+        "Testar conex\xE3o e envio",
+        h(
+          "form",
+          { class: "col", novalidate: true, onsubmit: enviarTeste },
+          saidaTeste,
+          h("span", { class: "hint" }, "Os testes usam a configura\xE7\xE3o ativa acima (salve antes de testar altera\xE7\xF5es)."),
+          destinoTeste.raiz,
+          h(
+            "div",
+            { class: "row", style: "gap:8px;flex-wrap:wrap" },
+            btn("Testar conex\xE3o", testarConexao),
+            btn("Enviar e-mail de teste", void 0, { tipo: "primary", type: "submit" })
+          )
+        )
+      )
+    );
+  }
+  async function carregar5(area) {
+    if (usuarioAtual()?.tipo !== "admin") {
+      area.replaceChildren(msg("err", "Esta \xE1rea \xE9 restrita a administradores."));
+      return;
+    }
+    area.replaceChildren(esqueleto(
+      "Carregando configura\xE7\xE3o SMTP\u2026",
+      h(
+        "div",
+        { class: "col" },
+        h("div", { class: "card card-pad" }, esqueletoTexto(6)),
+        h("div", { class: "card card-pad" }, esqueletoTexto(3))
+      )
+    ));
+    try {
+      const cfg = await obterConfigSmtp();
+      area.replaceChildren(telaSmtp(cfg, () => void carregar5(area)));
+    } catch (erro2) {
+      area.replaceChildren(h(
+        "div",
+        { class: "card empty" },
+        h("span", { class: "bold" }, "N\xE3o foi poss\xEDvel carregar a configura\xE7\xE3o de SMTP"),
+        h("span", { class: "small" }, erroSmtp(erro2, "Tente novamente em instantes.")),
+        btn("Tentar novamente", () => void carregar5(area), { ico: "refresh" })
+      ));
+    }
+  }
+  rota("/admin/smtp", () => {
+    const area = h("div", { class: "col" });
+    void carregar5(area);
+    return {
+      titulo: "E-mail (SMTP)",
+      sub: "Servidor de sa\xEDda para convites, recupera\xE7\xE3o de senha, avisos de turma e alertas",
+      lateral: LATERAL,
+      estreita: true,
+      corpo: area
+    };
+  });
+
   // src/pages/inicio.ts
   function situacao(exId, alunoId) {
     const e = estado.exercicios.find((x) => x.id === exId);
@@ -4970,7 +5328,7 @@
     let fontes = [];
     let geracao = 0;
     let debounce = 0;
-    const carregar5 = () => {
+    const carregar6 = () => {
       const atual2 = ++geracao;
       status.textContent = "Carregando exerc\xEDcios\u2026";
       void (async () => {
@@ -4989,9 +5347,9 @@
     };
     busca.addEventListener("input", () => {
       window.clearTimeout(debounce);
-      debounce = window.setTimeout(carregar5, 250);
+      debounce = window.setTimeout(carregar6, 250);
     });
-    carregar5();
+    carregar6();
     dialogo("Copiar de outra turma", [
       erro2,
       h("div", { class: "field" }, h("label", { for: "copia-busca" }, "Buscar exerc\xEDcio"), busca, status),
@@ -5109,7 +5467,7 @@
   rota("/turma/:id/arquivados", protegida((id) => {
     if (!gerencia(id)) return semAcesso6();
     const area = h("div");
-    const carregar5 = () => {
+    const carregar6 = () => {
       invalidarSecao(`turma:${id}:arquivados`);
       void carregarSecao({
         chave: `turma:${id}:arquivados`,
@@ -5127,7 +5485,7 @@
               celula("c bold", e.title),
               celula("c-md small", e.open_date ? dia(e.open_date) : "\u2014"),
               celula("c-md small", dataHora(e.deadline)),
-              celula("c-lg right", btn("Restaurar", () => restaurarExercicio(e, carregar5), { ico: "refresh" }))
+              celula("c-lg right", btn("Restaurar", () => restaurarExercicio(e, carregar6), { ico: "refresh" }))
             )),
             "Nenhum exerc\xEDcio arquivado."
           ), null, false) : card(null, h("div", { class: "empty" }, icon("book", 28), h("span", null, "Nenhum exerc\xEDcio arquivado nesta turma."), h("span", { class: "small" }, "Arquive um exerc\xEDcio na lista da turma para v\xEA-lo aqui."))));
@@ -5138,7 +5496,7 @@
         erroPadrao: "N\xE3o foi poss\xEDvel carregar os exerc\xEDcios arquivados."
       });
     };
-    carregar5();
+    carregar6();
     return moldura2(id, "Arquivados", area, { acoes: linkBtn("Voltar aos exerc\xEDcios", `#/turma/${id}`) });
   }));
   function estadoDaLista(lista) {
@@ -7873,7 +8231,7 @@
       ];
       raiz.replaceChildren(...partes.filter((item2) => item2 !== null));
     }
-    async function carregar5() {
+    async function carregar6() {
       carregando = true;
       erro2 = "";
       desenhar3();
@@ -7950,7 +8308,7 @@
       if (arquivo) enviar3(arquivo);
     });
     desenhar3();
-    return { raiz, recarregar: () => void carregar5(), ocupado: () => carregando || enviando || excluindo };
+    return { raiz, recarregar: () => void carregar6(), ocupado: () => carregando || enviando || excluindo };
   }
   function formulario(base, novo) {
     const chave = `rc-rascunho:${usuarioAtual()?.id}:${novo ? base.turmaId + ":novo" : base.id}`;
@@ -8945,7 +9303,7 @@
   // src/pages/submissao.ts
   function revisaoDaEntrega(id) {
     const area = h("div");
-    const carregar5 = () => {
+    const carregar6 = () => {
       void reviewSubmission(id).then(({ alerts, partial }) => {
         const avisos = alerts.map(({ matches }) => h("li", null, matches === 1 ? "1 arquivo cont\xE9m um marcador cadastrado" : `${matches} arquivos cont\xEAm marcadores cadastrados`));
         area.replaceChildren(...avisos.length || partial ? [
@@ -8961,13 +9319,13 @@
           "div",
           { class: "col" },
           "N\xE3o foi poss\xEDvel revisar a entrega.",
-          btn("Tentar novamente", carregar5)
+          btn("Tentar novamente", carregar6)
         )));
       });
     };
-    carregar5();
+    carregar6();
     ouvir(window, "rc:submissao", (event) => {
-      if (event.detail === id) carregar5();
+      if (event.detail === id) carregar6();
     });
     return area;
   }
@@ -9236,6 +9594,7 @@
           item("Institui\xE7\xF5es", "#/admin/instituicoes", "shield", atual("/admin/instituicoes")),
           item("Disciplinas", "#/admin/disciplinas", "book", atual("/admin/disciplinas")),
           item("Opera\xE7\xE3o", "#/admin/operacao", "chart", atual("/admin/operacao")),
+          item("E-mail (SMTP)", "#/admin/smtp", "settings", atual("/admin/smtp")),
           item("Estat\xEDsticas hist\xF3ricas", "#/admin/estatisticas", "chart", atual("/admin/estatisticas")),
           item("FAQ", "#/admin/faq", "help", atual("/admin/faq")),
           item("Tickets", "#/admin/tickets", "help", atual("/admin/tickets")),
@@ -9262,7 +9621,7 @@
         );
       }
     }
-    return h("nav", { class: "drawer", "aria-label": "Navega\xE7\xE3o lateral" }, itens);
+    return h("nav", { id: "navegacao-lateral", class: "drawer", "aria-label": "Navega\xE7\xE3o lateral" }, itens);
   }
   function menuUsuario() {
     const u = usuarioAtual();
@@ -9338,6 +9697,48 @@
     if (p.isolada) return h("main", { id: "conteudo", tabindex: "-1" }, p.corpo);
     const u = usuarioAtual();
     const lateral = p.lateral ?? { tipo: "geral" };
+    const nav = gaveta(lateral);
+    const fundo = h("div", { class: "drawer-backdrop", "aria-hidden": "true" });
+    let menuAberto = false;
+    const fecharMenu = () => {
+      if (!menuAberto) return;
+      menuAberto = false;
+      nav.classList.remove("open");
+      fundo.classList.remove("open");
+      botaoMenu.setAttribute("aria-expanded", "false");
+      botaoMenu.setAttribute("aria-label", "Abrir menu de navega\xE7\xE3o");
+      document.removeEventListener("keydown", escMenu);
+    };
+    const escMenu = (e) => {
+      if (e.key === "Escape") {
+        fecharMenu();
+        botaoMenu.focus();
+      }
+    };
+    const alternarMenu = () => {
+      if (menuAberto) {
+        fecharMenu();
+        return;
+      }
+      menuAberto = true;
+      nav.classList.add("open");
+      fundo.classList.add("open");
+      botaoMenu.setAttribute("aria-expanded", "true");
+      botaoMenu.setAttribute("aria-label", "Fechar menu de navega\xE7\xE3o");
+      document.addEventListener("keydown", escMenu);
+    };
+    const botaoMenu = h("button", {
+      type: "button",
+      class: "btn flat drawer-toggle",
+      "aria-label": "Abrir menu de navega\xE7\xE3o",
+      "aria-expanded": "false",
+      "aria-controls": "navegacao-lateral",
+      onclick: alternarMenu
+    }, icon("menu", 18));
+    fundo.addEventListener("click", fecharMenu);
+    nav.addEventListener("click", (e) => {
+      if (e.target?.closest("a")) fecharMenu();
+    });
     return h(
       "div",
       { class: "app" },
@@ -9349,6 +9750,7 @@
       h(
         "header",
         { class: "topbar" },
+        botaoMenu,
         h(
           "a",
           { href: "#/", class: "brand" },
@@ -9368,7 +9770,8 @@
       h(
         "div",
         { class: "shell" },
-        gaveta(lateral),
+        fundo,
+        nav,
         h(
           "div",
           { class: "content" },

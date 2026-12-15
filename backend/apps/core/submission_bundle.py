@@ -10,7 +10,7 @@ from collections import defaultdict
 
 from django.http import Http404
 from django.shortcuts import get_object_or_404
-from drf_spectacular.utils import extend_schema, extend_schema_field
+from drf_spectacular.utils import extend_schema
 from rest_framework import serializers
 from rest_framework.response import Response
 
@@ -58,7 +58,6 @@ class BundleSubmissionData(SubmissionData):
     def get_diagnostic_detail(self, submission) -> str | None:
         return rejection_reason(submission)
 
-    @extend_schema_field(CaseData(many=True))
     def get_cases(self, submission):
         return CaseData(
             self.context["cases_by_commit"].get(submission.pk, []),
@@ -66,7 +65,6 @@ class BundleSubmissionData(SubmissionData):
             context=self.context["case_context"],
         ).data
 
-    @extend_schema_field(BundleCommentData(many=True))
     def get_comments(self, submission):
         return BundleCommentData(
             self.context["comments_by_commit"].get(submission.pk, []), many=True
@@ -131,9 +129,9 @@ class SubmissionBundleView(AcademicView):
 
         limit = self.positive_param(request, "limit", 100, 100)
         offset = self.positive_param(request, "offset", 0, 100_000)
-        records = LegacySubmission.objects.filter(exercise_id=pk)
+        records = LegacySubmission.objects.filter(exercise_id=pk).select_related("user")
         if not access.can_manage_offering():
-            records = records.filter(user_email_id=access.email)
+            records = records.filter(user_id=access.user_id)
         records = list(records.order_by("-commit_time", "-id")[offset : offset + limit])
         ids = [record.pk for record in records]
         context = _bundle_context(ids, access.can_manage_offering())
