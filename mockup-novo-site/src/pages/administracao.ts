@@ -151,6 +151,7 @@ function desenharResumo(dados: Resumo): HTMLElement {
     { href: '#/admin/instituicoes', icone: 'shield', titulo: 'Instituições', detalhe: `${numero(dados.instituicoes.length)} cadastrada(s)` },
     { href: '#/admin/disciplinas', icone: 'book', titulo: 'Disciplinas', detalhe: `${numero(dados.disciplinas.length)} cadastrada(s)` },
     { href: '#/admin/smtp', icone: 'settings', titulo: 'E-mail (SMTP)', detalhe: 'Servidor de saída, credenciais e teste de envio' },
+    { href: '#/admin/linguagens', icone: 'file', titulo: 'Linguagens', detalhe: 'Ativar ou desativar linguagens e formatos permitidos' },
     { href: '#/admin/operacao', icone: 'chart', titulo: 'Operação', detalhe: 'Logs de auditoria, e-mails enviados e métricas' },
   ];
   return h('div', { class: 'col', style: 'gap:18px' },

@@ -1,8 +1,11 @@
-FROM ghcr.io/runcodes-icmc/compiler-images-base:latest
+FROM mecha-runcodes/compiler-images-base:latest
+
+ARG LANG_VERSION=gfortran-14
+ENV FC=${LANG_VERSION}
 
 # Install language-specific dependencies
-RUN apt update &&\
-    apt-get install -y gcc gfortran make &&\
+RUN apt-get update &&\
+    apt-get install -y --no-install-recommends gcc gfortran make "${LANG_VERSION}" &&\
     apt-get clean &&\
     rm -rf /var/lib/apt/lists/*
 

@@ -67,7 +67,8 @@ details.case .case-body { padding: 4px 16px 14px; display: flex; flex-direction:
 .exercise-secondary > * { min-width: 0; }
 .exercise-secondary .card { min-width: 0; }
 .exercise-secondary .table { max-width: 100%; }
-.exercise-secondary .t-head, .exercise-secondary .t-row { min-width: 0; }
+.exercise-secondary .t-head, .exercise-secondary .t-row { width: auto; min-width: 0; }
+.exercise-secondary .c { flex: 1 1 90px; min-width: 80px; }
 
 @media (max-width: 900px) {
   .exercise-secondary > .main > *, .exercise-secondary > .side > * { min-width: 0; }

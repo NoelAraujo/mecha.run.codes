@@ -59,16 +59,104 @@ textarea.input { padding: 8px 10px; min-height: 96px; resize: vertical; font-fam
 .msg .btn.flat { min-height: 24px; width: 24px; padding: 0; }
 
 /* Tabela feita de linhas (funciona com links e rolagem horizontal) */
-.table { overflow-x: auto; }
-.t-head, .t-row { display: flex; align-items: center; gap: 12px; padding: 0 16px; min-width: 560px; }
+.table { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.t-head, .t-row {
+  display: flex; align-items: center; gap: 12px; padding: 0 16px;
+  min-width: 100%; width: max-content; box-sizing: border-box;
+}
 .t-head { min-height: 34px; background: var(--bg-header); border-bottom: 1px solid var(--border); font-weight: 600; font-size: var(--fs-sm); }
-.t-row { min-height: 44px; border-bottom: 1px solid var(--border-soft); color: var(--text); }
+.t-head > * { white-space: nowrap; }
+.t-row { min-height: 44px; padding-top: 6px; padding-bottom: 6px; border-bottom: 1px solid var(--border-soft); color: var(--text); }
 .t-row:last-child { border-bottom: 0; }
 a.t-row:hover { background: var(--bg-hover); text-decoration: none; }
 .t-row.sel { background: var(--bg-hover); }
-.c { flex: 1 1 0; min-width: 0; }
-.c-sm { flex: 0 0 70px; } .c-md { flex: 0 0 110px; } .c-lg { flex: 0 0 150px; } .c-xl { flex: 0 0 220px; }
+.c { flex: 1 1 140px; min-width: 120px; }
+.c-sm { flex: 0 0 70px; } .c-md { flex: 0 0 110px; } .c-lg { flex: 0 0 160px; } .c-xl { flex: 0 0 220px; }
 .table-foot { display: flex; justify-content: space-between; gap: 8px; padding: 8px 16px; font-size: var(--fs-sm); color: var(--text-muted); }
+
+/* Toggle switch compacto (usado em #/admin/linguagens) */
+.toggle-control { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; user-select: none; font-size: var(--fs-sm); }
+.toggle-control input { position: absolute; opacity: 0; width: 0; height: 0; }
+.toggle-track {
+  position: relative; width: 34px; height: 20px; border-radius: 999px;
+  background: var(--border); transition: background 150ms ease; flex: 0 0 auto;
+}
+.toggle-track::after {
+  content: ""; position: absolute; top: 2px; left: 2px;
+  width: 16px; height: 16px; border-radius: 50%; background: var(--bg-view);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25); transition: transform 150ms ease;
+}
+.toggle-control input:checked + .toggle-track { background: var(--ok); }
+.toggle-control input:checked + .toggle-track::after { transform: translateX(14px); }
+.toggle-control input:focus-visible + .toggle-track { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* Grade de cartões de linguagens (#/admin/linguagens) */
+.lang-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 12px;
+}
+.lang-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  background: var(--bg-view);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.lang-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+.lang-card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border-soft);
+}
+.lang-card-foot > .btn {
+  width: 100%;
+  justify-content: center;
+}
+.lang-rebuild-btn {
+  padding: 2px 6px !important;
+  min-height: 22px !important;
+  font-size: 11px !important;
+}
+.lang-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+.segmented {
+  display: inline-flex;
+  background: var(--bg-header);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 2px;
+  gap: 2px;
+}
+.segmented .btn {
+  border: 0;
+  background: transparent;
+  min-height: 28px;
+  padding: 4px 10px;
+  font-size: var(--fs-sm);
+}
+.segmented .btn.primary {
+  background: var(--bg-view);
+  color: var(--text);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+  font-weight: 600;
+}
 
 .dropzone { border: 1px dashed var(--text-muted); border-radius: var(--radius-sm); padding: 14px 10px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 6px; background: var(--bg-alt); }
 .dropzone.over { border-color: var(--accent); background: var(--info-bg); }

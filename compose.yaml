@@ -46,8 +46,13 @@ services:
       RUNCODES_SMTP_PASSWORD: ${RUNCODES_SMTP_PASSWORD:-}
       RUNCODES_SMTP_TLS: ${RUNCODES_SMTP_TLS:-0}
       RUNCODES_SMTP_SSL: ${RUNCODES_SMTP_SSL:-0}
-      RUNCODES_SMTP_TIMEOUT: ${RUNCODES_SMTP_TIMEOUT:-10}
+      RUNCODES_SMTP_TIMEOUT: ${RUNCODES_SMTP_TIMEOUT:-15}
       RUNCODES_FROM_EMAIL: ${RUNCODES_FROM_EMAIL:-mecha.run.codes@example.invalid}
+      RUNCODES_INIT_UNIVERSITY_ABBR: ${RUNCODES_INIT_UNIVERSITY_ABBR:-}
+      RUNCODES_INIT_UNIVERSITY_NAME: ${RUNCODES_INIT_UNIVERSITY_NAME:-}
+      RUNCODES_INIT_IDENTIFIER_LABEL: ${RUNCODES_INIT_IDENTIFIER_LABEL:-Matrícula}
+      RUNCODES_INIT_ADMIN_EMAIL: ${RUNCODES_INIT_ADMIN_EMAIL:-}
+      RUNCODES_INIT_ADMIN_NAME: ${RUNCODES_INIT_ADMIN_NAME:-}
     volumes:
       - submission-storage:/storage
     depends_on:
@@ -71,12 +76,13 @@ services:
       RUNCODES_DB_PASSWORD: ${RUNCODES_DB_PASSWORD:?Defina RUNCODES_DB_PASSWORD}
       RUNCODES_STORAGE_PROVIDER: local
       RUNCODES_STORAGE_ROOT: /storage
-      RUNCODES_COMPILER_CONCURRENCY: "1"
+      RUNCODES_COMPILER_CONCURRENCY: "${RUNCODES_COMPILER_CONCURRENCY:-2}"
       RUNCODES_LEGACY_TIME_ZONE: ${RUNCODES_LEGACY_TIME_ZONE:-America/Sao_Paulo}
       RUNCODES_GRADING_LEASE_SECONDS: ${RUNCODES_GRADING_LEASE_SECONDS:-900}
       RUNCODES_COMPILER_EXEC_DIR: /work
       RUNCODES_COMPILER_EXEC_DIR_REMOTE: ${RUNCODES_GRADING_WORK:-/tmp/runcodes-python-work}
-      RUNCODES_PYTHON_IMAGE: ghcr.io/runcodes-icmc/compiler-images-python@sha256:c0b8739f352f761fb0f4f53aa57e57295a199913e9dfb893fdd3d6061f9ef485
+      RUNCODES_IMAGE_PREFIX: ${RUNCODES_IMAGE_PREFIX:-mecha-runcodes/compiler-images}
+      RUNCODES_PYTHON_IMAGE: ${RUNCODES_PYTHON_IMAGE:-mecha-runcodes/compiler-images-python:latest}
     volumes:
       - submission-storage:/storage
       - type: bind
@@ -104,7 +110,8 @@ services:
       RUNCODES_REFERENCE_LEASE_SECONDS: ${RUNCODES_REFERENCE_LEASE_SECONDS:-900}
       RUNCODES_COMPILER_EXEC_DIR: /work
       RUNCODES_COMPILER_EXEC_DIR_REMOTE: ${RUNCODES_GRADING_WORK:-/tmp/runcodes-python-work}
-      RUNCODES_PYTHON_IMAGE: ghcr.io/runcodes-icmc/compiler-images-python@sha256:c0b8739f352f761fb0f4f53aa57e57295a199913e9dfb893fdd3d6061f9ef485
+      RUNCODES_IMAGE_PREFIX: ${RUNCODES_IMAGE_PREFIX:-mecha-runcodes/compiler-images}
+      RUNCODES_PYTHON_IMAGE: ${RUNCODES_PYTHON_IMAGE:-mecha-runcodes/compiler-images-python:latest}
     volumes:
       - submission-storage:/storage
       - type: bind
@@ -125,10 +132,11 @@ services:
   caddy:
     image: caddy:alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
     ports:
-      - "${RUNCODES_BIND_ADDRESS:-127.0.0.1}:18090:80"
+      - "${RUNCODES_BIND_ADDRESS:-127.0.0.1}:${RUNCODES_HTTP_PORT:-18090}:80"
     volumes:
       - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
       - ./mockup-novo-site/index.html:/srv/index.html:ro
+      - ./mockup-novo-site/assets:/srv/assets:ro
       - ./mockup-novo-site/css:/srv/css:ro
       - ./mockup-novo-site/dist:/srv/dist:ro
     depends_on:

@@ -1,11 +1,10 @@
 # Compilation image
 FROM debian:trixie-slim AS builder
 
-# Update system
-RUN apt-get update && apt-get upgrade -y
-
 # Install build tools
-RUN apt-get install -y build-essential cmake libboost-all-dev pkg-config ninja-build
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends build-essential cmake libboost-all-dev pkg-config ninja-build && \
+    rm -rf /var/lib/apt/lists/*
 
 # Create build directory
 RUN mkdir /build

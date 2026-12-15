@@ -707,3 +707,38 @@ class SmtpSettings(models.Model):
 
     class Meta:
         db_table = "smtp_settings"
+
+
+class CompilerImageBuild(models.Model):
+    """Estado e progresso da compilação local de uma imagem do motor."""
+
+    class Status(models.TextChoices):
+        QUEUED = "queued", "Na fila"
+        BUILDING = "building", "Compilando"
+        READY = "ready", "Pronta"
+        FAILED = "failed", "Falhou"
+
+    slug = models.CharField(max_length=64, unique=True)
+    version = models.CharField(max_length=64, blank=True, default="")
+    status = models.CharField(
+        max_length=16, choices=Status.choices, default=Status.QUEUED
+    )
+    progress = models.PositiveSmallIntegerField(default=0)
+    stage = models.CharField(max_length=255, blank=True, default="")
+    error = models.TextField(blank=True, default="")
+    requested_by = models.EmailField(blank=True, default="")
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = "compiler_image_builds"
+
+
+class CompilerVersionCatalog(models.Model):
+    """Cache persistente das versões mais recentes descobertas por linguagem."""
+
+    slug = models.CharField(max_length=64, unique=True)
+    versions = models.JSONField(default=list)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = "compiler_version_catalog"

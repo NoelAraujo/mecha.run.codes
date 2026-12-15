@@ -1,8 +1,9 @@
-FROM julia:1.12-trixie
+ARG LANG_VERSION=1.12
+FROM julia:${LANG_VERSION}-trixie
 
 # Load base executables
-COPY --from=ghcr.io/runcodes-icmc/compiler-images-base:latest /usr/bin/monitor /usr/bin/monitor
-COPY --from=ghcr.io/runcodes-icmc/compiler-images-base:latest /usr/bin/runcodes /usr/bin/runcodes
+COPY --from=mecha-runcodes/compiler-images-base:latest /usr/bin/monitor /usr/bin/monitor
+COPY --from=mecha-runcodes/compiler-images-base:latest /usr/bin/runcodes /usr/bin/runcodes
 
 # System Upgrade
 RUN apt-get update -y &&\

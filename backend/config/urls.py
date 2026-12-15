@@ -118,6 +118,13 @@ from apps.core.teaching_jobs import (
     TeachingJobRetry,
     TeachingJobs,
 )
+from apps.core.admin_languages import (
+    AdminLanguageBuildView,
+    AdminLanguageDetailView,
+    AdminLanguagesBulkView,
+    AdminLanguagesRefreshVersionsView,
+    AdminLanguagesView,
+)
 from apps.core.smtp_config import AdminSmtpConfigView, AdminSmtpTestView
 from apps.core.teaching_mail import TeachingMail
 from apps.core.teaching_results import (
@@ -153,6 +160,17 @@ urlpatterns = [
     path("api/v1/administration/activity", AdminActivity.as_view()),
     path("api/v1/administration/smtp", AdminSmtpConfigView.as_view()),
     path("api/v1/administration/smtp/test", AdminSmtpTestView.as_view()),
+    path("api/v1/administration/languages", AdminLanguagesView.as_view()),
+    path("api/v1/administration/languages/bulk", AdminLanguagesBulkView.as_view()),
+    path(
+        "api/v1/administration/languages/refresh-versions",
+        AdminLanguagesRefreshVersionsView.as_view(),
+    ),
+    path(
+        "api/v1/administration/languages/<int:pk>/build",
+        AdminLanguageBuildView.as_view(),
+    ),
+    path("api/v1/administration/languages/<int:pk>", AdminLanguageDetailView.as_view()),
     path(
         "api/v1/offerings/<int:pk>/teaching/statistics/history",
         OfferingHistoryStatistics.as_view(),

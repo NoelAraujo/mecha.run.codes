@@ -1,8 +1,11 @@
-FROM ghcr.io/runcodes-icmc/compiler-images-base:latest
+FROM mecha-runcodes/compiler-images-base:latest
+
+ARG LANG_VERSION=gcc-14
+ENV CC=${LANG_VERSION}
 
 # Install language-specific dependencies
 RUN apt-get update &&\
-    apt-get install -y --no-install-recommends gcc g++ make openmpi-bin libopenmpi-dev &&\
+    apt-get install -y --no-install-recommends gcc g++ make openmpi-bin libopenmpi-dev "${LANG_VERSION}" &&\
     apt-get clean &&\
     rm -rf /var/lib/apt/lists/*
 

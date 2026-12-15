@@ -11,6 +11,7 @@ import './pages/estatisticas-historicas';
 import './pages/turma-config';
 import './pages/administracao';
 import './pages/admin-smtp';
+import './pages/admin-linguagens';
 import './pages/inicio';
 import './pages/turmas';
 import './pages/turma';

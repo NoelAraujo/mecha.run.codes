@@ -100,6 +100,19 @@ RUNCODES_PUBLIC_HOST = os.environ.get("RUNCODES_PUBLIC_HOST", "127.0.0.1:18090")
 RUNCODES_PUBLIC_HTTPS = os.environ.get("RUNCODES_PUBLIC_HTTPS", "0") == "1"
 SESSION_COOKIE_SECURE = RUNCODES_PUBLIC_HTTPS
 CSRF_COOKIE_SECURE = RUNCODES_PUBLIC_HTTPS
+SECURE_CONTENT_TYPE_NOSNIFF = True
+if RUNCODES_PUBLIC_HTTPS:
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+    SECURE_HSTS_SECONDS = max(0, int(os.environ.get("RUNCODES_HSTS_SECONDS", "31536000")))
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = False
+    _extra_origins = [
+        o.strip()
+        for o in os.environ.get("RUNCODES_CSRF_TRUSTED_ORIGINS", "").split(",")
+        if o.strip()
+    ]
+    CSRF_TRUSTED_ORIGINS = list(
+        dict.fromkeys([f"https://{RUNCODES_PUBLIC_HOST}", *_extra_origins])
+    )
 # The legacy Compose network exposes ``smtp4dev``, but the pilot has no SMTP.
 # Only an explicit host enables external delivery (see apps.core.teaching_mail).
 RUNCODES_SMTP_HOST = os.environ.get("RUNCODES_SMTP_HOST", "").strip()

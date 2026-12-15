@@ -75,7 +75,7 @@ LAUNCHER
     if [ "$RUNCODES_HAS_MAKEFILE" = true ]; then
       make all
     else
-      g++ ${RUNCODES_SUBMISSION_SOURCE_FILES} ${RUNCODES_SUBMISSION_INCLUDE_FLAGS} -o executable -Wall -Wextra -pedantic -O2 -lm
+      ${CXX:-g++} ${RUNCODES_SUBMISSION_SOURCE_FILES} ${RUNCODES_SUBMISSION_INCLUDE_FLAGS} -o executable -Wall -Wextra -pedantic -O2 -lm
     fi
   fi
   while IFS=$'\t' read -r suite suite_root; do
@@ -94,7 +94,7 @@ BUILD_SCRIPT
     run_command="./${user_bin}"
   fi
 elif ! compgen -G "src/?akefile" >/dev/null; then
-  compilation_command="g++ ${src_file} ${include_flags} -o ${user_bin} -Wall -Wextra -pedantic -O2 -lm"
+  compilation_command="${CXX:-g++} ${src_file} ${include_flags} -o ${user_bin} -Wall -Wextra -pedantic -O2 -lm"
   run_command="./${user_bin}"
 fi
 

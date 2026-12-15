@@ -437,6 +437,134 @@ paths:
               schema:
                 $ref: '#/components/schemas/CourseData'
           description: ''
+  /api/v1/administration/languages:
+    get:
+      operationId: v1_administration_languages_list
+      description: Lista todas as linguagens/formatos com status e progresso de compilação.
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AdminLanguageData'
+          description: ''
+  /api/v1/administration/languages/{id}:
+    patch:
+      operationId: v1_administration_languages_partial_update
+      description: Habilita ou desabilita uma linguagem/formato para novos exercícios.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedAdminLanguagePatchInput'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedAdminLanguagePatchInput'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedAdminLanguagePatchInput'
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminLanguageData'
+          description: ''
+  /api/v1/administration/languages/{id}/build:
+    post:
+      operationId: v1_administration_languages_build_create
+      description: Dispara a compilação local da imagem do motor para esta linguagem.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminLanguageBuildInput'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/AdminLanguageBuildInput'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AdminLanguageBuildInput'
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '202':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminLanguageData'
+          description: ''
+  /api/v1/administration/languages/bulk:
+    post:
+      operationId: v1_administration_languages_bulk_create
+      description: Habilita ou desabilita múltiplas linguagens em lote.
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminLanguagesBulkInput'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/AdminLanguagesBulkInput'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AdminLanguagesBulkInput'
+        required: true
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminLanguagesBulkResult'
+          description: ''
+  /api/v1/administration/languages/refresh-versions:
+    post:
+      operationId: v1_administration_languages_refresh_versions_create
+      description: Consulta versões mais recentes nos registries e atualiza os menus.
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - bearerTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminLanguagesRefreshResult'
+          description: ''
   /api/v1/administration/logs:
     get:
       operationId: v1_administration_logs_list
@@ -4251,6 +4379,109 @@ components:
           minimum: 1
       required:
       - exercise_id
+    AdminLanguageBuildInput:
+      type: object
+      properties:
+        version:
+          type: string
+          default: ''
+          maxLength: 40
+    AdminLanguageData:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+        extension:
+          type: string
+          readOnly: true
+        available:
+          type: boolean
+        image_slug:
+          type: string
+          readOnly: true
+          nullable: true
+        image_status:
+          allOf:
+          - $ref: '#/components/schemas/ImageStatusEnum'
+          readOnly: true
+        build_progress:
+          type: integer
+          maximum: 100
+          minimum: 0
+          readOnly: true
+        build_stage:
+          type: string
+          readOnly: true
+        build_error:
+          type: string
+          readOnly: true
+        installed_version:
+          type: string
+          readOnly: true
+        available_versions:
+          type: array
+          items:
+            type: string
+          readOnly: true
+      required:
+      - available
+      - available_versions
+      - build_error
+      - build_progress
+      - build_stage
+      - extension
+      - id
+      - image_slug
+      - image_status
+      - installed_version
+      - name
+    AdminLanguagesBulkInput:
+      type: object
+      properties:
+        ids:
+          type: array
+          items:
+            type: integer
+            minimum: 1
+          maxItems: 200
+        available:
+          type: boolean
+      required:
+      - available
+      - ids
+    AdminLanguagesBulkResult:
+      type: object
+      properties:
+        updated:
+          type: integer
+        available:
+          type: boolean
+      required:
+      - available
+      - updated
+    AdminLanguagesRefreshResult:
+      type: object
+      properties:
+        updated_slugs:
+          type: array
+          items:
+            type: string
+        errors:
+          type: object
+          additionalProperties:
+            type: string
+        languages:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminLanguageData'
+      required:
+      - errors
+      - languages
+      - updated_slugs
     AlertData:
       type: object
       properties:
@@ -5520,6 +5751,22 @@ components:
       - ok
       type: string
       description: '* `ok` - ok'
+    ImageStatusEnum:
+      enum:
+      - ready
+      - building
+      - queued
+      - missing
+      - failed
+      - not_required
+      type: string
+      description: |-
+        * `ready` - ready
+        * `building` - building
+        * `queued` - queued
+        * `missing` - missing
+        * `failed` - failed
+        * `not_required` - not_required
     InputTypeEnum:
       enum:
       - 1
@@ -6191,6 +6438,11 @@ components:
           maximum: 2147483647
           minimum: -2147483648
           nullable: true
+    PatchedAdminLanguagePatchInput:
+      type: object
+      properties:
+        available:
+          type: boolean
     PatchedAlertData:
       type: object
       properties:

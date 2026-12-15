@@ -1,8 +1,9 @@
-FROM mcr.microsoft.com/dotnet/sdk:10.0-noble
+ARG LANG_VERSION=10.0
+FROM mcr.microsoft.com/dotnet/sdk:${LANG_VERSION}-noble
 
 # Load base executables
-COPY --from=ghcr.io/runcodes-icmc/compiler-images-base:latest /usr/bin/monitor /usr/bin/monitor
-COPY --from=ghcr.io/runcodes-icmc/compiler-images-base:latest /usr/bin/runcodes /usr/bin/runcodes
+COPY --from=mecha-runcodes/compiler-images-base:latest /usr/bin/monitor /usr/bin/monitor
+COPY --from=mecha-runcodes/compiler-images-base:latest /usr/bin/runcodes /usr/bin/runcodes
 
 # System Upgrade
 RUN apt-get update -y &&\

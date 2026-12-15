@@ -1,0 +1,23 @@
+# Sobreposição para HTTPS automático via Caddy (Let's Encrypt) quando o DNS
+# institucional aponta diretamente para esta máquina (portas 80 e 443 abertas).
+# Uso: docker compose -f compose.yaml -f compose.tls.yaml --profile grading --profile teaching up -d
+services:
+  caddy:
+    ports: !override
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      RUNCODES_SITE_ADDRESS: ${RUNCODES_PUBLIC_HOST:?Defina RUNCODES_PUBLIC_HOST com o domínio DNS}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./mockup-novo-site/index.html:/srv/index.html:ro
+      - ./mockup-novo-site/assets:/srv/assets:ro
+      - ./mockup-novo-site/css:/srv/css:ro
+      - ./mockup-novo-site/dist:/srv/dist:ro
+      - caddy-data:/data
+      - caddy-config:/config
+
+volumes:
+  caddy-data:
+  caddy-config:

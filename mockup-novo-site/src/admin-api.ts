@@ -202,3 +202,56 @@ export async function testarConfigSmtp(dados: { check_only?: boolean; recipient?
     body: JSON.stringify(dados),
   }) as SmtpTesteResultado;
 }
+
+export interface LinguagemAdmin {
+  id: number;
+  name: string;
+  extension: string;
+  available: boolean;
+  image_slug: string | null;
+  image_status: 'ready' | 'building' | 'queued' | 'missing' | 'failed' | 'not_required';
+  build_progress: number;
+  build_stage: string;
+  build_error: string;
+  installed_version: string;
+  available_versions: string[];
+}
+
+export async function listarLinguagensAdmin(): Promise<LinguagemAdmin[]> {
+  return await api('/administration/languages') as LinguagemAdmin[];
+}
+
+export async function atualizarLinguagemAdmin(id: number, available: boolean): Promise<LinguagemAdmin> {
+  return await api(`/administration/languages/${id}`, {
+    method: 'PATCH',
+    body: JSON.stringify({ available }),
+  }) as LinguagemAdmin;
+}
+
+export async function compilarLinguagemAdmin(id: number, version?: string): Promise<LinguagemAdmin> {
+  return await api(`/administration/languages/${id}/build`, {
+    method: 'POST',
+    body: JSON.stringify(version ? { version } : {}),
+  }) as LinguagemAdmin;
+}
+
+export async function atualizarLinguagensEmLote(ids: number[], available: boolean): Promise<{ updated: number; available: boolean }> {
+  return await api('/administration/languages/bulk', {
+    method: 'POST',
+    body: JSON.stringify({ ids, available }),
+  }) as { updated: number; available: boolean };
+}
+
+export async function atualizarVersoesLinguagens(): Promise<{
+  updated_slugs: string[];
+  errors: Record<string, string>;
+  languages: LinguagemAdmin[];
+}> {
+  return await api('/administration/languages/refresh-versions', {
+    method: 'POST',
+  }) as {
+    updated_slugs: string[];
+    errors: Record<string, string>;
+    languages: LinguagemAdmin[];
+  };
+}

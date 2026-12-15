@@ -1,8 +1,12 @@
-FROM ghcr.io/runcodes-icmc/compiler-images-base:latest
+FROM mecha-runcodes/compiler-images-base:latest
+
+ARG LANG_VERSION=g++-14
+ENV CXX=${LANG_VERSION}
 
 # Install language-specific dependencies
 RUN apt-get update &&\
-    apt-get install -y gcc g++ make cmake=3.31.6-2 libgtest-dev=1.16.0-1 openmpi-bin libopenmpi-dev &&\
+    COMP_PKG="${LANG_VERSION}" && case "${LANG_VERSION}" in clang++*) COMP_PKG="clang${LANG_VERSION#clang++}" ;; esac &&\
+    apt-get install -y --no-install-recommends gcc g++ make cmake libgtest-dev openmpi-bin libopenmpi-dev "${COMP_PKG}" &&\
     apt-get clean &&\
     rm -rf /var/lib/apt/lists/*
 

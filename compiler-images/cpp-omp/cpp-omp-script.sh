@@ -1,5 +1,5 @@
 if ! compgen -G "src/?akefile" >/dev/null; then
-  compilation_command="g++ ${src_file} ${include_flags} -o ${user_bin} -Wall -Wextra -pedantic -O2 -lm -fopenmp"
+  compilation_command="${CXX:-g++} ${src_file} ${include_flags} -o ${user_bin} -Wall -Wextra -pedantic -O2 -lm -fopenmp"
   run_command="./${user_bin}"
 fi
 

@@ -1,8 +1,10 @@
-FROM ghcr.io/runcodes-icmc/compiler-images-base:latest
+FROM mecha-runcodes/compiler-images-base:latest
+
+ARG LANG_VERSION=lua5.4
 
 # Install language-specific dependencies
 RUN apt-get update &&\
-    apt-get install -y lua5.4 luarocks &&\
+    apt-get install -y --no-install-recommends "${LANG_VERSION}" luarocks &&\
     apt-get clean &&\
     rm -rf /var/lib/apt/lists/*
 

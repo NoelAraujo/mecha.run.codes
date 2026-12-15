@@ -1,5 +1,12 @@
 if ! compgen -G "src/?akefile" >/dev/null; then
-    compilation_command="gfortran ${src_file} -o ${user_bin} -Wall -lm"
+    fc_bin="${FC:-gfortran}"
+    if ! command -v "${fc_bin}" >/dev/null 2>&1; then
+        alt_bin="${fc_bin/flang/flang-new}"
+        if command -v "${alt_bin}" >/dev/null 2>&1; then
+            fc_bin="${alt_bin}"
+        fi
+    fi
+    compilation_command="${fc_bin} ${src_file} -o ${user_bin} -Wall -lm"
     run_command="./${user_bin}"
 fi
 

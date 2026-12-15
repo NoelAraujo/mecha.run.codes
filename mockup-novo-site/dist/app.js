@@ -1695,7 +1695,7 @@
   rota("/planos/:id", ({ id }) => {
     const planId = id ?? "";
     const area = h("div", { class: "col" }, esqueleto("Carregando plano\u2026", esqueletoTabela(3, 3)));
-    async function carregar6() {
+    async function carregar7() {
       try {
         const plano = await api(`/action-plans/${planId}`);
         const itens = plano.summary.items ?? [];
@@ -1711,7 +1711,7 @@
                 await api(`/action-plans/${planId}/approve`, { method: "POST", body: JSON.stringify({}) });
                 await hydrateReal();
                 toast("Plano aprovado e lista publicada");
-                await carregar6();
+                await carregar7();
               } catch (error) {
                 erro2.replaceChildren(msg("err", error instanceof Error ? error.message : "N\xE3o foi poss\xEDvel aprovar o plano."));
                 botaoAprovar.disabled = false;
@@ -1737,7 +1737,7 @@
         area.replaceChildren(msg("err", error instanceof Error ? error.message : "Plano n\xE3o encontrado ou sem permiss\xE3o."));
       }
     }
-    void carregar6();
+    void carregar7();
     return { titulo: "Revis\xE3o e aprova\xE7\xE3o de plano", estreita: true, corpo: area };
   });
 
@@ -2980,6 +2980,32 @@
       body: JSON.stringify(dados)
     });
   }
+  async function listarLinguagensAdmin() {
+    return await api("/administration/languages");
+  }
+  async function atualizarLinguagemAdmin(id, available) {
+    return await api(`/administration/languages/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify({ available })
+    });
+  }
+  async function compilarLinguagemAdmin(id, version) {
+    return await api(`/administration/languages/${id}/build`, {
+      method: "POST",
+      body: JSON.stringify(version ? { version } : {})
+    });
+  }
+  async function atualizarLinguagensEmLote(ids, available) {
+    return await api("/administration/languages/bulk", {
+      method: "POST",
+      body: JSON.stringify({ ids, available })
+    });
+  }
+  async function atualizarVersoesLinguagens() {
+    return await api("/administration/languages/refresh-versions", {
+      method: "POST"
+    });
+  }
 
   // src/pages/operacao.ts
   var ADMIN2 = { tipo: "admin" };
@@ -3620,7 +3646,7 @@
         inicio.raiz,
         fim.raiz,
         bucket.raiz,
-        btn("Aplicar filtros", () => carregar6(), { tipo: "primary", ico: "search" })
+        btn("Aplicar filtros", () => carregar7(), { tipo: "primary", ico: "search" })
       ),
       h(
         "div",
@@ -3629,7 +3655,7 @@
         [30, 90, 180, 365].map((dias) => btn(`${dias} dias`, () => {
           inicio.input.value = isoDiasAtras(dias - 1);
           fim.input.value = hoje;
-          carregar6();
+          carregar7();
         }, { cls: "flat" })),
         h("span", { class: "small muted" }, "Per\xEDodo anterior \xE9 calculado com a mesma dura\xE7\xE3o."),
         status
@@ -3752,7 +3778,7 @@
       }
       return h("div", { class: "col", style: "gap:18px" }, blocos);
     };
-    const carregar6 = () => {
+    const carregar7 = () => {
       const filtros = lerFiltros();
       const erro2 = intervaloInvalido(filtros);
       if (erro2) {
@@ -3778,7 +3804,7 @@
             icon("alert", 28),
             h("span", { class: "bold" }, "N\xE3o foi poss\xEDvel carregar o hist\xF3rico"),
             h("span", { class: "small" }, mensagemDaApi(falha, "Tente novamente em instantes.")),
-            btn("Tentar novamente", () => carregar6(), { ico: "refresh" })
+            btn("Tentar novamente", () => carregar7(), { ico: "refresh" })
           ));
         }
       })();
@@ -3789,8 +3815,8 @@
       card("Filtros", controles),
       area
     );
-    carregar6();
-    return { raiz, carregar: carregar6, oferta: oferta?.sel ?? null };
+    carregar7();
+    return { raiz, carregar: carregar7, oferta: oferta?.sel ?? null };
   }
   var consulta = (filtros, global) => {
     const q = new URLSearchParams({ start: filtros.start, end: filtros.end, bucket: filtros.bucket });
@@ -4274,6 +4300,7 @@
       { href: "#/admin/instituicoes", icone: "shield", titulo: "Institui\xE7\xF5es", detalhe: `${numero3(dados.instituicoes.length)} cadastrada(s)` },
       { href: "#/admin/disciplinas", icone: "book", titulo: "Disciplinas", detalhe: `${numero3(dados.disciplinas.length)} cadastrada(s)` },
       { href: "#/admin/smtp", icone: "settings", titulo: "E-mail (SMTP)", detalhe: "Servidor de sa\xEDda, credenciais e teste de envio" },
+      { href: "#/admin/linguagens", icone: "file", titulo: "Linguagens", detalhe: "Ativar ou desativar linguagens e formatos permitidos" },
       { href: "#/admin/operacao", icone: "chart", titulo: "Opera\xE7\xE3o", detalhe: "Logs de auditoria, e-mails enviados e m\xE9tricas" }
     ];
     return h(
@@ -5059,6 +5086,341 @@
     };
   });
 
+  // src/pages/admin-linguagens.ts
+  var LATERAL2 = { tipo: "admin" };
+  function seloImagem(item2) {
+    if (item2.image_status === "ready") return pill("Pronta", "ok", true);
+    if (item2.image_status === "building" || item2.image_status === "queued") return pill("Instalando", "info");
+    if (item2.image_status === "failed") return pill("Erro", "err");
+    if (item2.image_status === "not_required") return pill("Arquivo", "");
+    return pill("N\xE3o instalada", "warn");
+  }
+  function corpoProgresso(item2, onRecompilar) {
+    if (item2.image_status === "not_required") {
+      return h("span", { class: "small muted" }, "Formato de arquivo \xB7 n\xE3o requer imagem do motor.");
+    }
+    const pct = Math.max(0, Math.min(100, item2.build_progress));
+    const cor = item2.image_status === "ready" ? "var(--ok)" : item2.image_status === "failed" ? "var(--err)" : item2.image_status === "building" || item2.image_status === "queued" ? "var(--accent)" : "var(--border)";
+    const rotulo2 = item2.image_status === "building" || item2.image_status === "queued" ? `${item2.build_stage || "Compilando\u2026"} (${pct}%)` : item2.image_status === "ready" ? item2.installed_version ? `Pronta \xB7 v${item2.installed_version} \xB7 100%` : "Imagem local pronta \xB7 100%" : item2.image_status === "failed" ? `${item2.build_stage || "Falha na compila\xE7\xE3o"} (${pct}%)` : item2.build_stage && item2.build_stage !== "N\xE3o instalada" ? `${item2.build_stage} \xB7 0%` : "Imagem n\xE3o instalada \xB7 0%";
+    return h(
+      "div",
+      { class: "col", style: "gap:6px" },
+      h(
+        "div",
+        {
+          role: "progressbar",
+          "aria-valuenow": String(pct),
+          "aria-valuemin": "0",
+          "aria-valuemax": "100",
+          "aria-label": `Progresso de ${item2.name}: ${rotulo2}`,
+          style: "height:6px;width:100%;background:var(--bg-alt);border:1px solid var(--border-soft);border-radius:999px;overflow:hidden"
+        },
+        h("div", {
+          style: `height:100%;width:${pct}%;background:${cor};transition:width 240ms ease`
+        })
+      ),
+      h(
+        "div",
+        { class: "row", style: "justify-content:space-between;align-items:center;gap:6px" },
+        h("span", {
+          class: `small ${item2.image_status === "failed" ? "err" : "muted"}`,
+          title: item2.build_error || rotulo2,
+          style: "white-space:nowrap;overflow:hidden;text-overflow:ellipsis"
+        }, rotulo2),
+        item2.image_status === "ready" && onRecompilar ? btn("", onRecompilar, { ico: "refresh", cls: "flat lang-rebuild-btn", titulo: `Recompilar imagem de ${item2.name}` }) : null
+      )
+    );
+  }
+  function prioridadeOrdenacao(item2) {
+    if (item2.image_status === "building" || item2.image_status === "queued") return 0;
+    if (item2.image_status === "ready") return 1;
+    if (item2.image_status === "not_required") return 2;
+    if (item2.image_status === "failed") return 3;
+    return 4;
+  }
+  function telaLinguagens(itensIniciais, recarregar) {
+    let itens = [...itensIniciais];
+    let busca = "";
+    let filtro = "todas";
+    const versoesSelecionadas = /* @__PURE__ */ new Map();
+    let timer = null;
+    const sinal = sinalSessao();
+    const feedback = h("div");
+    const barraFiltros = h("div", { class: "segmented", role: "tablist", "aria-label": "Filtrar linguagens" });
+    const areaGrade = h("div");
+    const pararPolling = () => {
+      if (timer !== null) {
+        window.clearTimeout(timer);
+        timer = null;
+      }
+    };
+    sinal.addEventListener("abort", pararPolling);
+    const agendarPollingSeNecessario = () => {
+      pararPolling();
+      if (sinal.aborted) return;
+      const emAndamento = itens.some((i) => i.image_status === "building" || i.image_status === "queued");
+      if (!emAndamento) return;
+      timer = window.setTimeout(() => {
+        void (async () => {
+          if (sinal.aborted) return;
+          try {
+            itens = await listarLinguagensAdmin();
+            if (!sinal.aborted) desenhar3();
+          } catch {
+          }
+          agendarPollingSeNecessario();
+        })();
+      }, 1500);
+    };
+    const ehInstalada = (i) => i.image_status === "ready" || i.image_status === "not_required";
+    const desenhar3 = () => {
+      const instaladasTotal = itens.filter(ehInstalada).length;
+      const disponiveisTotal = itens.length - instaladasTotal;
+      const botaoFiltro = (id, rotulo2) => btn(
+        rotulo2,
+        () => {
+          filtro = id;
+          desenhar3();
+        },
+        { tipo: filtro === id ? "primary" : void 0 }
+      );
+      barraFiltros.replaceChildren(
+        botaoFiltro("todas", `Todas (${itens.length})`),
+        botaoFiltro("instaladas", `Instaladas (${instaladasTotal})`),
+        botaoFiltro("disponiveis", `Cat\xE1logo (${disponiveisTotal})`)
+      );
+      const termo = busca.trim().toLowerCase();
+      const filtrados = itens.filter((i) => {
+        if (filtro === "instaladas" && !ehInstalada(i)) return false;
+        if (filtro === "disponiveis" && ehInstalada(i)) return false;
+        if (!termo) return true;
+        return i.name.toLowerCase().includes(termo) || i.extension.toLowerCase().includes(termo) || i.build_stage.toLowerCase().includes(termo);
+      }).sort((a, b) => prioridadeOrdenacao(a) - prioridadeOrdenacao(b) || a.name.localeCompare(b.name, "pt-BR"));
+      if (!filtrados.length) {
+        areaGrade.replaceChildren(h("div", { class: "card empty" }, "Nenhuma linguagem encontrada para o filtro informado."));
+        return;
+      }
+      const cartoes = filtrados.map((item2) => {
+        const alternar = (chkEl) => {
+          void (async () => {
+            if (chkEl) chkEl.disabled = true;
+            feedback.replaceChildren();
+            try {
+              const atualizado = await atualizarLinguagemAdmin(item2.id, !item2.available);
+              itens = itens.map((x) => x.id === item2.id ? atualizado : x);
+              toast(`${atualizado.name}: ${atualizado.available ? "ativada" : "desativada"}`);
+              desenhar3();
+            } catch (erro2) {
+              if (chkEl) {
+                chkEl.checked = item2.available;
+                chkEl.disabled = false;
+              }
+              feedback.replaceChildren(msg("err", mensagemDaApi(erro2, "N\xE3o foi poss\xEDvel atualizar a linguagem.")));
+            }
+          })();
+        };
+        const versaoAtual = versoesSelecionadas.get(item2.id) ?? (item2.installed_version || item2.available_versions[0] || "");
+        const outraVersaoSelecionada = Boolean(
+          item2.available_versions.length > 1 && versaoAtual && item2.image_status === "ready" && item2.installed_version && versaoAtual !== item2.installed_version
+        );
+        const itemExibido = outraVersaoSelecionada ? {
+          ...item2,
+          image_status: "missing",
+          build_progress: 0,
+          build_stage: `v${versaoAtual} n\xE3o instalada (atual: v${item2.installed_version})`,
+          build_error: "",
+          available: false
+        } : item2;
+        const compilar = () => {
+          void (async () => {
+            feedback.replaceChildren();
+            const versao = versoesSelecionadas.get(item2.id) ?? versaoAtual;
+            try {
+              const atualizado = await compilarLinguagemAdmin(item2.id, versao || void 0);
+              itens = itens.map((x) => x.id === item2.id ? atualizado : x);
+              toast(`Instalando ${item2.name}${versao ? ` (${versao})` : ""}\u2026`);
+              desenhar3();
+              agendarPollingSeNecessario();
+            } catch (erro2) {
+              feedback.replaceChildren(msg("err", mensagemDaApi(erro2, `N\xE3o foi poss\xEDvel iniciar o build de ${item2.name}.`)));
+            }
+          })();
+        };
+        const emBuild = itemExibido.image_status === "building" || itemExibido.image_status === "queued";
+        const podeAlternar = ehInstalada(itemExibido);
+        const seletorVersao = item2.available_versions.length > 1 ? h(
+          "div",
+          { class: "row", style: "align-items:center;justify-content:space-between;gap:8px" },
+          h("label", { class: "small muted", for: `lang-ver-${item2.id}` }, "Compilador / Vers\xE3o"),
+          h("select", {
+            id: `lang-ver-${item2.id}`,
+            class: "input",
+            disabled: emBuild,
+            style: "width:auto;min-width:118px;padding:3px 8px;height:28px;font-size:12px",
+            onchange: (e) => {
+              versoesSelecionadas.set(item2.id, e.target.value);
+              desenhar3();
+            }
+          }, item2.available_versions.map((v) => h("option", { value: v, selected: v === versaoAtual }, v)))
+        ) : item2.available_versions.length === 1 ? h(
+          "div",
+          { class: "row", style: "align-items:center;justify-content:space-between;gap:8px" },
+          h("span", { class: "small muted" }, "Compilador / Vers\xE3o"),
+          h("code", { class: "small" }, item2.available_versions[0])
+        ) : null;
+        let rodape;
+        if (emBuild) {
+          rodape = h(
+            "div",
+            { class: "lang-card-foot" },
+            btn(`Instalando\u2026 (${itemExibido.build_progress}%)`, () => {
+            }, { disabled: true })
+          );
+        } else if (!podeAlternar) {
+          const rotuloBotao = itemExibido.image_status === "failed" ? "Tentar novamente" : outraVersaoSelecionada ? `Instalar ${versaoAtual}` : "Instalar";
+          rodape = h(
+            "div",
+            { class: "lang-card-foot" },
+            btn(rotuloBotao, compilar, { tipo: "primary" })
+          );
+        } else {
+          const chk = h("input", {
+            type: "checkbox",
+            checked: item2.available,
+            "aria-label": `${item2.available ? "Desativar" : "Ativar"} ${item2.name}`,
+            onchange: (e) => alternar(e.target)
+          });
+          rodape = h(
+            "div",
+            { class: "lang-card-foot" },
+            h(
+              "label",
+              { class: "toggle-control" },
+              chk,
+              h("span", { class: "toggle-track", "aria-hidden": "true" }),
+              h("span", { class: item2.available ? "bold" : "muted" }, item2.available ? "Ativado" : "Desativado")
+            ),
+            h("span", { class: "small muted" }, item2.available ? "Vis\xEDvel para docentes" : "Oculto em novos exerc\xEDcios")
+          );
+        }
+        return h(
+          "div",
+          { class: "lang-card" },
+          h(
+            "div",
+            { class: "lang-card-head" },
+            h(
+              "div",
+              { class: "col", style: "gap:2px;min-width:0" },
+              h("span", { class: "bold", style: "overflow:hidden;text-overflow:ellipsis;white-space:nowrap", title: item2.name }, item2.name),
+              h("code", { class: "small muted" }, `.${item2.extension}`)
+            ),
+            seloImagem(itemExibido)
+          ),
+          seletorVersao,
+          corpoProgresso(itemExibido, itemExibido.image_status === "ready" && item2.image_slug ? compilar : void 0),
+          rodape
+        );
+      });
+      areaGrade.replaceChildren(h("div", { class: "lang-grid" }, cartoes));
+    };
+    const aplicarLote = (ids, available, rotulo2) => {
+      if (!ids.length) return;
+      void (async () => {
+        feedback.replaceChildren(msg("info", `${rotulo2}\u2026`));
+        try {
+          await atualizarLinguagensEmLote(ids, available);
+          toast(rotulo2);
+          recarregar();
+        } catch (erro2) {
+          feedback.replaceChildren(msg("err", mensagemDaApi(erro2, "N\xE3o foi poss\xEDvel atualizar em lote.")));
+        }
+      })();
+    };
+    const campoBusca = h("input", {
+      type: "search",
+      class: "input",
+      placeholder: "Buscar linguagem ou extens\xE3o (.py, .cpp, .omp.c)\u2026",
+      oninput: (e) => {
+        busca = e.target.value;
+        desenhar3();
+      }
+    });
+    const barraTopo = h(
+      "div",
+      { class: "col", style: "gap:10px" },
+      h(
+        "div",
+        { class: "lang-toolbar" },
+        barraFiltros,
+        h(
+          "div",
+          { class: "row", style: "gap:4px;flex-wrap:wrap" },
+          btn("Ativar instaladas", () => aplicarLote(itens.filter(ehInstalada).map((i) => i.id), true, "Linguagens instaladas ativadas"), { cls: "flat" }),
+          btn("Desativar todas", () => aplicarLote(itens.map((i) => i.id), false, "Todas as linguagens desativadas"), { cls: "flat" })
+        )
+      ),
+      campoBusca
+    );
+    desenhar3();
+    agendarPollingSeNecessario();
+    return h(
+      "div",
+      { class: "col", style: "gap:12px" },
+      feedback,
+      barraTopo,
+      areaGrade
+    );
+  }
+  async function carregar6(area) {
+    if (usuarioAtual()?.tipo !== "admin") {
+      area.replaceChildren(msg("err", "Esta \xE1rea \xE9 restrita a administradores."));
+      return;
+    }
+    area.replaceChildren(esqueleto("Carregando linguagens\u2026", esqueletoCards(6)));
+    try {
+      const itens = await listarLinguagensAdmin();
+      area.replaceChildren(telaLinguagens(itens, () => void carregar6(area)));
+    } catch (erro2) {
+      area.replaceChildren(h(
+        "div",
+        { class: "card empty" },
+        h("span", { class: "bold" }, "N\xE3o foi poss\xEDvel carregar as linguagens"),
+        h("span", { class: "small" }, mensagemDaApi(erro2, "Tente novamente em instantes.")),
+        btn("Tentar novamente", () => void carregar6(area), { ico: "refresh" })
+      ));
+    }
+  }
+  rota("/admin/linguagens", () => {
+    const area = h("div", { class: "col" });
+    const botaoAtualizar = btn("Atualizar vers\xF5es", () => {
+      void (async () => {
+        const el = botaoAtualizar;
+        el.disabled = true;
+        el.textContent = "Consultando\u2026";
+        try {
+          const res = await atualizarVersoesLinguagens();
+          const qtd = res.updated_slugs.length;
+          toast(qtd > 0 ? `Vers\xF5es atualizadas (${qtd} linguagens)` : "Tudo j\xE1 est\xE1 na vers\xE3o mais recente");
+          area.replaceChildren(telaLinguagens(res.languages, () => void carregar6(area)));
+        } catch (erro2) {
+          toast(mensagemDaApi(erro2, "N\xE3o foi poss\xEDvel consultar as vers\xF5es mais recentes."));
+        } finally {
+          el.disabled = false;
+          el.textContent = "Atualizar vers\xF5es";
+        }
+      })();
+    }, { ico: "refresh" });
+    void carregar6(area);
+    return {
+      titulo: "Linguagens e formatos",
+      sub: "Instale imagens locais e controle quais linguagens podem ser usadas nos exerc\xEDcios",
+      acoes: botaoAtualizar,
+      lateral: LATERAL2,
+      corpo: area
+    };
+  });
+
   // src/pages/inicio.ts
   function situacao(exId, alunoId) {
     const e = estado.exercicios.find((x) => x.id === exId);
@@ -5328,7 +5690,7 @@
     let fontes = [];
     let geracao = 0;
     let debounce = 0;
-    const carregar6 = () => {
+    const carregar7 = () => {
       const atual2 = ++geracao;
       status.textContent = "Carregando exerc\xEDcios\u2026";
       void (async () => {
@@ -5347,9 +5709,9 @@
     };
     busca.addEventListener("input", () => {
       window.clearTimeout(debounce);
-      debounce = window.setTimeout(carregar6, 250);
+      debounce = window.setTimeout(carregar7, 250);
     });
-    carregar6();
+    carregar7();
     dialogo("Copiar de outra turma", [
       erro2,
       h("div", { class: "field" }, h("label", { for: "copia-busca" }, "Buscar exerc\xEDcio"), busca, status),
@@ -5467,7 +5829,7 @@
   rota("/turma/:id/arquivados", protegida((id) => {
     if (!gerencia(id)) return semAcesso6();
     const area = h("div");
-    const carregar6 = () => {
+    const carregar7 = () => {
       invalidarSecao(`turma:${id}:arquivados`);
       void carregarSecao({
         chave: `turma:${id}:arquivados`,
@@ -5485,7 +5847,7 @@
               celula("c bold", e.title),
               celula("c-md small", e.open_date ? dia(e.open_date) : "\u2014"),
               celula("c-md small", dataHora(e.deadline)),
-              celula("c-lg right", btn("Restaurar", () => restaurarExercicio(e, carregar6), { ico: "refresh" }))
+              celula("c-lg right", btn("Restaurar", () => restaurarExercicio(e, carregar7), { ico: "refresh" }))
             )),
             "Nenhum exerc\xEDcio arquivado."
           ), null, false) : card(null, h("div", { class: "empty" }, icon("book", 28), h("span", null, "Nenhum exerc\xEDcio arquivado nesta turma."), h("span", { class: "small" }, "Arquive um exerc\xEDcio na lista da turma para v\xEA-lo aqui."))));
@@ -5496,7 +5858,7 @@
         erroPadrao: "N\xE3o foi poss\xEDvel carregar os exerc\xEDcios arquivados."
       });
     };
-    carregar6();
+    carregar7();
     return moldura2(id, "Arquivados", area, { acoes: linkBtn("Voltar aos exerc\xEDcios", `#/turma/${id}`) });
   }));
   function estadoDaLista(lista) {
@@ -8231,7 +8593,7 @@
       ];
       raiz.replaceChildren(...partes.filter((item2) => item2 !== null));
     }
-    async function carregar6() {
+    async function carregar7() {
       carregando = true;
       erro2 = "";
       desenhar3();
@@ -8308,7 +8670,7 @@
       if (arquivo) enviar3(arquivo);
     });
     desenhar3();
-    return { raiz, recarregar: () => void carregar6(), ocupado: () => carregando || enviando || excluindo };
+    return { raiz, recarregar: () => void carregar7(), ocupado: () => carregando || enviando || excluindo };
   }
   function formulario(base, novo) {
     const chave = `rc-rascunho:${usuarioAtual()?.id}:${novo ? base.turmaId + ":novo" : base.id}`;
@@ -9303,7 +9665,7 @@
   // src/pages/submissao.ts
   function revisaoDaEntrega(id) {
     const area = h("div");
-    const carregar6 = () => {
+    const carregar7 = () => {
       void reviewSubmission(id).then(({ alerts, partial }) => {
         const avisos = alerts.map(({ matches }) => h("li", null, matches === 1 ? "1 arquivo cont\xE9m um marcador cadastrado" : `${matches} arquivos cont\xEAm marcadores cadastrados`));
         area.replaceChildren(...avisos.length || partial ? [
@@ -9319,13 +9681,13 @@
           "div",
           { class: "col" },
           "N\xE3o foi poss\xEDvel revisar a entrega.",
-          btn("Tentar novamente", carregar6)
+          btn("Tentar novamente", carregar7)
         )));
       });
     };
-    carregar6();
+    carregar7();
     ouvir(window, "rc:submissao", (event) => {
-      if (event.detail === id) carregar6();
+      if (event.detail === id) carregar7();
     });
     return area;
   }
@@ -9595,6 +9957,7 @@
           item("Disciplinas", "#/admin/disciplinas", "book", atual("/admin/disciplinas")),
           item("Opera\xE7\xE3o", "#/admin/operacao", "chart", atual("/admin/operacao")),
           item("E-mail (SMTP)", "#/admin/smtp", "settings", atual("/admin/smtp")),
+          item("Linguagens", "#/admin/linguagens", "file", atual("/admin/linguagens")),
           item("Estat\xEDsticas hist\xF3ricas", "#/admin/estatisticas", "chart", atual("/admin/estatisticas")),
           item("FAQ", "#/admin/faq", "help", atual("/admin/faq")),
           item("Tickets", "#/admin/tickets", "help", atual("/admin/tickets")),

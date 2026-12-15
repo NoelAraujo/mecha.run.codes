@@ -1,6 +1,10 @@
 if ! compgen -G "src/?akefile" >/dev/null; then
   compilation_command="mpicc ${src_file} ${include_flags} -o ${user_bin} -Wall -Wextra -pedantic -O2 -lm -fopenmp"
-  run_command="mpirun --oversubscribe -n 4 ./${user_bin}"
+  if [ "${MPI_IMPL:-openmpi}" = "mpich" ]; then
+    run_command="mpirun -n 4 ./${user_bin}"
+  else
+    run_command="mpirun --oversubscribe -n 4 ./${user_bin}"
+  fi
 fi
 
 export OMPI_ALLOW_RUN_AS_ROOT=1

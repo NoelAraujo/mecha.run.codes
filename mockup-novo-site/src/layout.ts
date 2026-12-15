@@ -41,6 +41,7 @@ function gaveta(l: Lateral): HTMLElement {
         item('Disciplinas', '#/admin/disciplinas', 'book', atual('/admin/disciplinas')),
         item('Operação', '#/admin/operacao', 'chart', atual('/admin/operacao')),
         item('E-mail (SMTP)', '#/admin/smtp', 'settings', atual('/admin/smtp')),
+        item('Linguagens', '#/admin/linguagens', 'file', atual('/admin/linguagens')),
         item('Estatísticas históricas', '#/admin/estatisticas', 'chart', atual('/admin/estatisticas')),
         item('FAQ', '#/admin/faq', 'help', atual('/admin/faq')),
         item('Tickets', '#/admin/tickets', 'help', atual('/admin/tickets')),

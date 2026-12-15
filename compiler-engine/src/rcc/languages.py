@@ -3,7 +3,11 @@ import zipfile
 from collections.abc import Iterable
 from typing import override
 
-IMAGE_FORMAT = "ghcr.io/runcodes-icmc/compiler-images-%s:latest"
+DEFAULT_IMAGE_PREFIX = "mecha-runcodes/compiler-images"
+IMAGE_PREFIX = os.environ.get("RUNCODES_IMAGE_PREFIX", DEFAULT_IMAGE_PREFIX).rstrip(
+    "-/"
+)
+IMAGE_FORMAT = f"{IMAGE_PREFIX}-%s:latest"
 
 
 class Language:

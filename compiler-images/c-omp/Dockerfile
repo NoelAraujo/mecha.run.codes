@@ -1,8 +1,14 @@
-FROM ghcr.io/runcodes-icmc/compiler-images-base:latest
+FROM mecha-runcodes/compiler-images-base:latest
+
+ARG COMPILER=gcc-14
+ARG OMP_LIB=libgomp
+ENV CC=${COMPILER}
+ENV OMP_RUNTIME=${OMP_LIB}
 
 # Install language-specific dependencies
 RUN apt-get update &&\
-    apt-get install -y gcc g++ make &&\
+    EXTRA="" && if [ "${OMP_LIB}" = "libomp" ]; then EXTRA="libomp-dev"; fi &&\
+    apt-get install -y --no-install-recommends gcc g++ make "${COMPILER}" ${EXTRA} &&\
     apt-get clean &&\
     rm -rf /var/lib/apt/lists/*
 
